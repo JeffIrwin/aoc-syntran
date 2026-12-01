@@ -1,0 +1,97 @@
+
+use ../../utils::*;
+//use ../../dict_i64_2026 as dict_i64;
+
+//==============================================================================
+
+fn part1(args: &const Args): str
+{
+	let sum_ = 0'i64;
+
+	let v = read_i32_mat(args.input_filename)[0,:];
+	v = sort_inplace(v);
+	//println("v = ", v);
+
+	const u = uniq(v);
+	//println("u = ", u);
+
+	const nu = size(u);
+	let counts = [0; nu];
+	for i in [0: nu]
+		counts[i] = count(v == u[i]);
+	//println("counts = ", counts);
+
+	const counts_sort = sort_inplace(counts)[:-1:]; // part 1
+	//println("counts_sort = ", counts_sort);
+
+	const big3 = counts_sort[0:3];
+	//println("big3 = ", big3);
+
+	sum_ = 1;
+	for i in [0: nu]
+		if any(big3 == counts[i])
+			sum_ *= u[i];
+
+	println("part 1 = ", sum_);
+	return str(sum_);
+}
+
+fn part2(args: &const Args): str
+{
+	let sum_ = 0'i64;
+
+	let v = read_i32_mat(args.input_filename)[0,:];
+	v = sort_inplace(v);
+	//println("v = ", v);
+
+	const u = uniq(v);
+
+	const nu = size(u);
+	let counts = [0; nu];
+	for i in [0: nu]
+		counts[i] = count(v == u[i]);
+
+	const counts_sort = sort_inplace(counts); // this is the only difference for part 2
+	const big3 = counts_sort[0:3];
+
+	sum_ = 1;
+	for i in [0: nu]
+		if any(big3 == counts[i])
+			sum_ *= u[i];
+
+	println("part 1 = ", sum_);
+	return str(sum_);
+}
+
+//==============================================================================
+
+fn main(): str
+{
+	// For unit-testing (within the syntran repo), this main fn returns a value
+	// to be compared with expected results
+	println();
+	println(MAGENTA + "Starting AOC syntran main 2026/1" + RESET);
+	let args = parse_args();
+
+	let p1 = ""; let p2 = "";
+
+	if (args.do_p1) p1 = part1(&args);
+	if (args.do_p2) p2 = part2(&args);
+
+	let expect1 = "485695285";
+	let expect2 = "104035328";
+	let expect1_test = "186276";
+	let expect2_test = "193050";
+	check_aoc_results(args, p1, p2, expect1, expect2, expect1_test, expect2_test);
+
+	println(GREEN + "Ending AOC syntran main" + RESET);
+	println();
+	return p1 + ":" + p2;
+}
+
+//==============================================================================
+
+return main();
+
+//==============================================================================
+
