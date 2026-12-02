@@ -1,0 +1,126 @@
+
+use ../../utils::*;
+//use ../../dict_i64_2026 as dict_i64;
+
+//==============================================================================
+
+fn part1(args: &const Args): str
+{
+	let sum_ = 0'i64;
+
+	const f = open(args.input_filename, "r");
+	const prog = readln(f);
+	close(f);
+	//println("prog = ", prog);
+
+	const pattern = "roygbv";
+	const npattern = len(pattern);
+	const nprog = len(prog);
+
+	let i = 0;  // start at red (0)
+	for iprog in [0: nprog]
+	{
+		const p = prog[iprog];
+		//println("p = ", p);
+
+		const i0 = i;
+		i += 1;
+		while true
+		{
+			let c = pattern[i % npattern];
+			if c == p
+				break;
+			i += 1;
+		}
+		sum_ += i - i0;
+	}
+
+	println("part 1 = ", sum_);
+	return str(sum_);
+}
+
+fn part2(args: &const Args): str
+{
+	let sum_ = 0'i64;
+
+	const f = open(args.input_filename, "r");
+	const prog = readln(f);
+	close(f);
+
+	const pattern = "roygbv";
+	const npattern = len(pattern);
+	const nprog = len(prog);
+	let used = [false; nprog];
+
+	let i = 0;  // start at red (0)
+	for idummy in [0: nprog]
+	{
+		let imax = -1;
+		let dmax = -1;
+		const iouter = i;
+		for iprog in [0: nprog]
+		{
+			if used[iprog] continue;  // can't repeat used instructions
+			i = iouter;
+
+			const p = prog[iprog];
+			//println("p = ", p);
+
+			const i0 = i;
+			i += 1;
+			while true
+			{
+				let c = pattern[i % npattern];
+				if c == p
+					break;
+				i += 1;
+			}
+			if i - i0 > dmax
+			{
+				imax = iprog;
+				dmax = i - i0;
+			}
+		}
+		//println("prog[imax], dmax = ", prog[imax], ", ", dmax);
+		i = iouter + dmax;
+		sum_ += dmax;
+		used[imax] = true;
+	}
+
+	// Tried 6491 -- wrong
+	println("part 2 = ", sum_);
+	return str(sum_);
+}
+
+//==============================================================================
+
+fn main(): str
+{
+	// For unit-testing (within the syntran repo), this main fn returns a value
+	// to be compared with expected results
+	println();
+	println(MAGENTA + "Starting AOC syntran main 2026/2" + RESET);
+	let args = parse_args();
+
+	let p1 = ""; let p2 = "";
+
+	if (args.do_p1) p1 = part1(&args);
+	if (args.do_p2) p2 = part2(&args);
+
+	let expect1 = "3840";
+	let expect2 = "6493";
+	let expect1_test = "16";
+	let expect2_test = "25";
+	check_aoc_results(args, p1, p2, expect1, expect2, expect1_test, expect2_test);
+
+	println(GREEN + "Ending AOC syntran main" + RESET);
+	println();
+	return p1 + ":" + p2;
+}
+
+//==============================================================================
+
+return main();
+
+//==============================================================================
+
