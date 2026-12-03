@@ -30,17 +30,17 @@ fn main(): str
 	// to be compared with expected results
 	println();
 	println(MAGENTA + "Starting AOC syntran main 2026/xx" + RESET);
-	let args = parse_args();
+	const args = parse_args();
 
 	let p1 = ""; let p2 = "";
 
 	if (args.do_p1) p1 = part1(&args);
 	//if (args.do_p2) p2 = part2(&args);
 
-	let expect1 = "REPLACE_ME_P1";
-	let expect2 = "REPLACE_ME_P2";
-	let expect1_test = "REPLACE_ME_P1_TEST";
-	let expect2_test = "REPLACE_ME_P2_TEST";
+	const expect1 = "REPLACE_ME_P1";
+	const expect2 = "REPLACE_ME_P2";
+	const expect1_test = "REPLACE_ME_P1_TEST";
+	const expect2_test = "REPLACE_ME_P2_TEST";
 	check_aoc_results(args, p1, p2, expect1, expect2, expect1_test, expect2_test);
 
 	println(GREEN + "Ending AOC syntran main" + RESET);
