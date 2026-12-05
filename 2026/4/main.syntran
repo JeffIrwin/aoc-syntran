@@ -23,6 +23,8 @@ fn part1(args: &const Args): str
 			let inst = repeat("?", ninst);
 			//println("inst = ", inst);
 
+			// Find how many times the instructions have to be repeated to cover
+			// the pattern -- integer ceiling division
 			let nrep = n / ninst;
 			if (n % ninst != 0) nrep += 1;
 			//println("nrep = ", nrep);
@@ -30,11 +32,11 @@ fn part1(args: &const Args): str
 			let matched = true;
 			for irep in [0: nrep] {
 				for i in [0: ninst] {
-					const ci = inst[i];
+					const ci = inst[i];  // instruction char
 					const ip = irep * ninst + i;
-					if ip >= n
+					if ip >= n  // bounds check on final repetition
 						break;
-					const cp = pattern[ip];
+					const cp = pattern[ip];  // pattern char
 					//println("    ci, cp = ", [ci, cp]);
 					if ci == cp or cp == "?" {
 						// no op
@@ -42,18 +44,13 @@ fn part1(args: &const Args): str
 					else if ci == "?" {
 						inst[i] = cp;
 					}
-					//else if cp == "?"
-					//{
-					//}
 					else {
 						matched = false;
 						break;
 					}
 				}
 				if not matched
-				{
 					break;
-				}
 			}
 			//println("inst = ", inst);
 			if matched
@@ -86,65 +83,52 @@ fn part2(args: &const Args): str
 	let pattern = "";
 	while not eof(f)
 	{
-		//println("str_ = ", str_);
 		pattern += str_;
 		str_ = readln(f);
 	}
 	close(f);
 	//println("pattern = ", pattern);
 
-		const n = i32(len(pattern));
+	const n = i32(len(pattern));
 
-		let found = false;
-		for ninst in [1: n] {
-			let inst = repeat("?", ninst);
-			//println("inst = ", inst);
+	let found = false;
+	for ninst in [1: n] {
+		let inst = repeat("?", ninst);
 
-			let nrep = n / ninst;
-			if (n % ninst != 0) nrep += 1;
-			//println("nrep = ", nrep);
+		let nrep = n / ninst;
+		if (n % ninst != 0) nrep += 1;
 
-			let matched = true;
-			for irep in [0: nrep] {
-				for i in [0: ninst] {
-					const ci = inst[i];
-					const ip = irep * ninst + i;
-					if ip >= n
-						break;
-					const cp = pattern[ip];
-					//println("    ci, cp = ", [ci, cp]);
-					if ci == cp or cp == "?" {
-						// no op
-					}
-					else if ci == "?" {
-						inst[i] = cp;
-					}
-					//else if cp == "?"
-					//{
-					//}
-					else {
-						matched = false;
-						break;
-					}
+		let matched = true;
+		for irep in [0: nrep] {
+			for i in [0: ninst] {
+				const ci = inst[i];
+				const ip = irep * ninst + i;
+				if ip >= n
+					break;
+				const cp = pattern[ip];
+				if ci == cp or cp == "?" {
+					// no op
 				}
-				if not matched
-				{
+				else if ci == "?" {
+					inst[i] = cp;
+				}
+				else {
+					matched = false;
 					break;
 				}
 			}
-			//println("inst = ", inst);
-			if matched
-			{
-				//println("len inst = ", len(inst));
-				found = true;
-				sum_ += len(inst);
+			if not matched
 				break;
-			}
 		}
-		if not found
-			sum_ += n;
-
-		//println();
+		if matched
+		{
+			found = true;
+			sum_ += len(inst);
+			break;
+		}
+	}
+	if not found
+		sum_ += n;
 
 	// Tried 7381 -- too low
 	println("part 2 = ", sum_);
