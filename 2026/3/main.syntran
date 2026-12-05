@@ -1,6 +1,6 @@
 
 use ../../utils::*;
-use ../../dict_i64_2026 as dict_i64;
+//use ../../dict_i64_2026 as dict_i64;
 
 //==============================================================================
 
@@ -66,10 +66,6 @@ fn part2(args: &const Args): str
 	//println("h = ", h);
 	//println("ig = ", ig);
 
-	// Use a set for uniqueness to avoid duplicates. Maybe you could also not
-	// check and then divide by 2? lol
-	let set = dict_i64::new();
-
 	// Check pairs of hashes
 	for i1 in [1: nh]
 	for i0 in [0: i1]
@@ -108,20 +104,18 @@ fn part2(args: &const Args): str
 		//println();
 		if (is_square)
 		{
-			let i2 = ig[x2[0], x2[1]];
-			let i3 = ig[x3[0], x3[1]];
-			let iv = [i0, i1, i2, i3];
-			iv = sort_inplace(iv);
-			const key = str(iv);
-			if set.contains(key)
-				continue;
-			set.set(key, 1'i64);
-
 			sum_ += 1;
 			//println("sum_ = ", sum_);
 		}
 	}
 	//print_char_mat(&gn);
+
+	// Based on the grid ordering, we should find 2 oriented edges for each
+	// square. Divide to account for the duplicates
+	//
+	// This guarantee was not obvious to me at first so I used a hash set
+	// before. Honestly sorting and hashing is not much slower
+	sum_ /= 2;
 
 	println("part 2 = ", sum_);
 	return str(sum_);
