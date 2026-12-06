@@ -1,0 +1,464 @@
+
+use ../../utils::*;
+use ../../dict_i64_2026 as dict_i64;
+use ../../dict_str_2026 as dict_str;
+
+//==============================================================================
+
+fn part1(args: &const Args): str
+{
+	let sum_ = 0'i64;
+
+	let graph = dict_str::new();
+
+	let f = open(args.input_filename, "r");
+	let str_ = readln(f);
+	while not eof(f)
+	{
+		//println("str_ = ", str_);
+
+		let v = split_(str_, "-,");
+		//println("v = ", v);
+		for i in [1: size(v)]
+		{
+			let nbrs = graph.get(v[0]);
+			graph.set(v[0], v[i] + "," + nbrs);
+
+			nbrs = graph.get(v[i]);
+			graph.set(v[i], v[0] + "," + nbrs);
+		}
+		//println();
+		str_ = readln(f);
+	}
+	close(f);
+	//graph.print("graph = ");
+
+	// Number of nodes in the graph
+	const nn = graph.len();
+	//println("nn = ", nn);
+
+	// Number of adjacent neighbors to each graph node
+	let nadj = dict_i64::new();
+
+	// Find a corner -- a corner is a node in the graph with exactly 2 neighbors
+	//
+	// Use this corner as the origin
+	let corner = "";
+	for u in graph.get_keys()
+	{
+		const n = size(split_(graph.get(u), ","));
+		nadj.set(u, n);
+		//println("n = ", n);
+		if n == 2
+			corner = u;
+	}
+	//println("corner = ", corner);
+	//nadj.print("nadj = ");
+
+	// Coordinates of each node
+	let xs = dict_i64::new();
+	let ys = dict_i64::new();
+
+	// Grid map {"x,y" -> "node_id"}
+	let grid = dict_str::new();
+
+	// Walk a row and a column from the corner
+
+	//----------------------------
+
+	// Walk the row
+	let u = corner;
+	let x = 0'i64;
+	let y = 0'i64;
+	let seen = dict_i64::new();
+	while true
+	{
+		const u0 = u;
+		const iu = parse_i32(u);
+		xs.set(u, x);
+		ys.set(u, y);
+		grid.set(str(x, ",", y), u);
+		seen.set(u, 1'i64);
+
+		if nadj.get(u) == 2 and u != corner
+			break;
+
+		// Walk to a neighbor along the edge (row or col) -- anything with less
+		// than 4 neighbors
+		for v in split_(graph.get(u), ",")
+		{
+			if seen.contains(v) continue;
+			const nv = nadj.get(v);
+			//println("nv = ", nv);
+			if nv < 4
+			{
+				u = v;
+				x += 1;
+				break;
+			}
+		}
+	}
+	//xs.print("xs = ");
+	//ys.print("ys = ");
+
+	// Walk the column
+	u = corner;
+	x = 0;
+	y = 0;
+	while true
+	{
+		const u0 = u;
+		const iu = parse_i32(u);
+		xs.set(u, x);
+		ys.set(u, y);
+		grid.set(str(x, ",", y), u);
+		seen.set(u, 1'i64);
+
+		if nadj.get(u) == 2 and u != corner
+			break;
+
+		// Walk to a neighbor along the edge (row or col) -- anything with less
+		// than 4 neighbors
+		for v in split_(graph.get(u), ",")
+		{
+			if seen.contains(v) continue;
+			const nv = nadj.get(v);
+			//println("nv = ", nv);
+			if nv < 4
+			{
+				u = v;
+				y += 1;
+				break;
+			}
+		}
+	}
+	//xs.print("xs = ");
+	//ys.print("ys = ");
+	//grid.print("grid = ");
+
+	const nx = maxval(xs.get_vals()) + 1;
+	const ny = maxval(ys.get_vals()) + 1;
+	//println("nx, ny = ", [nx, ny]);
+
+	// Middle row/col indices
+	const mx = (nx + 0) / 2;
+	const my = (ny + 0) / 2;
+	//println("mx, my = ", [mx, my]);
+
+	// Reset seen set to simplify logic and only add the y==0 column into the
+	// set
+	seen = dict_i64::new();
+	for x in [0: nx]
+		seen.set(grid.get(str(x, ",0")), 1'i64);
+	//println("seen keys = ", seen.get_keys());
+
+	// Walk the interior rows/columns
+	for y in [1: ny]
+	{
+		//println("y = ", y);
+		let u = grid.get(str(x, ",", y));
+		let x = 0'i64;
+		while true
+		{
+			//println("  x = ", x);
+			const u0 = u;
+			const iu = parse_i32(u);
+			xs.set(u, x);
+			ys.set(u, y);
+			grid.set(str(x, ",", y), u);
+			seen.set(u, 1'i64);
+
+			//if nadj.get(u) == 2 and u != corner
+			if x == nx-1
+				break;
+
+			// Walk to a neighbor along the edge (row or col) -- anything with less
+			// than 4 neighbors
+			for v in split_(graph.get(u), ",")
+			{
+				if seen.contains(v) continue;
+
+				// How many neighbors of v have we seen before? We want to walk
+				// to a node `v` with exactly 2 seen neighbors
+				let nsv = 0;
+				for w in split_(graph.get(v), ",")
+					if seen.contains(w)
+						nsv += 1;
+				//println("v, nsv = ", v, ", ", nsv);
+				if nsv == 2
+				{
+					//seen.set(u, 1'i64);
+					u = v;
+					x += 1;
+					break;
+				}
+			}
+		}
+		//xs.print  ("    xs = ");
+		//ys.print  ("    ys = ");
+		//grid.print("    grid = ");
+	}
+	//xs.print("xs = ");
+	//ys.print("ys = ");
+	//grid.print("grid = ");
+
+	const middle_id = grid.get(str(mx, ",", my));
+	sum_ = parse_i64(middle_id);
+
+	println("part 1 = ", sum_);
+	return str(sum_);
+}
+
+// The light with ID 1 goes at coordinates 47,30.
+// The light with ID 2 goes at coordinates 29,59.
+// The light with ID 3 goes at coordinates 56,35.
+const x1 = [47, 30];
+const x2 = [29, 59];
+const x3 = [56, 35];
+
+fn part2(args: &const Args): str
+{
+	let sum_ = "";
+
+	let graph = dict_str::new();
+
+	let f = open(args.input_filename, "r");
+	let str_ = readln(f);
+	while not eof(f)
+	{
+		let v = split_(str_, "-,");
+		for i in [1: size(v)]
+		{
+			let nbrs = graph.get(v[0]);
+			graph.set(v[0], v[i] + "," + nbrs);
+
+			nbrs = graph.get(v[i]);
+			graph.set(v[i], v[0] + "," + nbrs);
+		}
+		str_ = readln(f);
+	}
+	close(f);
+
+	// Number of nodes in the graph
+	const nn = graph.len();
+
+	// Number of adjacent neighbors to each graph node
+	let nadj = dict_i64::new();
+
+	// Find a corner -- a corner is a node in the graph with exactly 2 neighbors
+	//
+	// Use this corner as the origin
+	let corner = "";
+	for u in graph.get_keys()
+	{
+		const n = size(split_(graph.get(u), ","));
+		nadj.set(u, n);
+		if n == 2
+			corner = u;
+	}
+
+	// Coordinates of each node
+	let xs = dict_i64::new();
+	let ys = dict_i64::new();
+
+	// Grid map {"x,y" -> "node_id"}
+	let grid = dict_str::new();
+
+	// Walk a row and a column from the corner
+
+	//----------------------------
+
+	// Walk the row
+	let u = corner;
+	let x = 0'i64;
+	let y = 0'i64;
+	let seen = dict_i64::new();
+	while true
+	{
+		const u0 = u;
+		const iu = parse_i32(u);
+		xs.set(u, x);
+		ys.set(u, y);
+		grid.set(str(x, ",", y), u);
+		seen.set(u, 1'i64);
+
+		if nadj.get(u) == 2 and u != corner
+			break;
+
+		// Walk to a neighbor along the edge (row or col) -- anything with less
+		// than 4 neighbors
+		for v in split_(graph.get(u), ",")
+		{
+			if seen.contains(v) continue;
+			const nv = nadj.get(v);
+			if nv < 4
+			{
+				u = v;
+				x += 1;
+				break;
+			}
+		}
+	}
+
+	// Walk the column
+	u = corner;
+	x = 0;
+	y = 0;
+	while true
+	{
+		const u0 = u;
+		const iu = parse_i32(u);
+		xs.set(u, x);
+		ys.set(u, y);
+		grid.set(str(x, ",", y), u);
+		seen.set(u, 1'i64);
+
+		if nadj.get(u) == 2 and u != corner
+			break;
+
+		// Walk to a neighbor along the edge (row or col) -- anything with less
+		// than 4 neighbors
+		for v in split_(graph.get(u), ",")
+		{
+			if seen.contains(v) continue;
+			const nv = nadj.get(v);
+			if nv < 4
+			{
+				u = v;
+				y += 1;
+				break;
+			}
+		}
+	}
+
+	const nx = maxval(xs.get_vals()) + 1;
+	const ny = maxval(ys.get_vals()) + 1;
+
+	// Middle row/col indices
+	const mx = (nx + 0) / 2;
+	const my = (ny + 0) / 2;
+
+	// Reset seen set to simplify logic and only add the y==0 column into the
+	// set
+	seen = dict_i64::new();
+	for x in [0: nx]
+		seen.set(grid.get(str(x, ",0")), 1'i64);
+
+	// Walk the interior rows/columns
+	for y in [1: ny]
+	{
+		let u = grid.get(str(x, ",", y));
+		let x = 0'i64;
+		while true
+		{
+			const u0 = u;
+			const iu = parse_i32(u);
+			xs.set(u, x);
+			ys.set(u, y);
+			grid.set(str(x, ",", y), u);
+			seen.set(u, 1'i64);
+
+			//if nadj.get(u) == 2 and u != corner
+			if x == nx-1
+				break;
+
+			// Walk to a neighbor along the edge (row or col) -- anything with less
+			// than 4 neighbors
+			for v in split_(graph.get(u), ",")
+			{
+				if seen.contains(v) continue;
+
+				// How many neighbors of v have we seen before? We want to walk
+				// to a node `v` with exactly 2 seen neighbors
+				let nsv = 0;
+				for w in split_(graph.get(v), ",")
+					if seen.contains(w)
+						nsv += 1;
+				//println("v, nsv = ", v, ", ", nsv);
+				if nsv == 2
+				{
+					//seen.set(u, 1'i64);
+					u = v;
+					x += 1;
+					break;
+				}
+			}
+		}
+	}
+
+	// Try every permutation of vertical and horizontal flips
+	try_flip(xs, ys, false, false, &sum_);
+	try_flip(xs, ys, true , false, &sum_);
+	try_flip(xs, ys, false, true , &sum_);
+	try_flip(xs, ys, true , true , &sum_);
+
+	println("part 2 = ", sum_);
+	return str(sum_);
+}
+
+fn try_flip(
+	xs: dict_i64::dict_i64,
+	ys: dict_i64::dict_i64,
+	flip_x: bool,
+	flip_y: bool,
+	ans: &str
+)
+{
+	//println("flipping ", [flip_x, flip_y]);
+
+	// DANGER: this is poking into the private implementation of the dict_i64
+	// class. Allowed because I don't have public/private in syntran
+	if (flip_x) xs.vals *= -1;
+	if (flip_y) ys.vals *= -1;
+
+	const dx = x1[0] - xs.get("1");
+	const dy = x1[1] - ys.get("1");
+
+	// Apply the translation to make x1 match
+	xs.vals += dx;
+	ys.vals += dy;
+
+	// If x2 and x3 match, set the answer. Otherwise return early without
+	// modifying what was passed in from another flip permutation
+	if (x2[0] != xs.get("2")) return;
+	if (x2[1] != ys.get("2")) return;
+
+	if (x3[0] != xs.get("3")) return;
+	if (x3[1] != ys.get("3")) return;
+
+	ans = str(xs.get("2026"), ",", ys.get("2026"));
+	return;
+}
+
+//==============================================================================
+
+fn main(): str
+{
+	// For unit-testing (within the syntran repo), this main fn returns a value
+	// to be compared with expected results
+	println();
+	println(MAGENTA + "Starting AOC syntran main 2026/6" + RESET);
+	const args = parse_args();
+
+	let p1 = ""; let p2 = "";
+
+	if (args.do_p1) p1 = part1(&args);
+	if (args.do_p2) p2 = part2(&args);
+
+	const expect1 = "849";
+	const expect2 = "35,39";
+	const expect1_test = "6";
+	const expect2_test = "";
+	check_aoc_results(args, p1, p2, expect1, expect2, expect1_test, expect2_test);
+
+	println(GREEN + "Ending AOC syntran main" + RESET);
+	println();
+	return p1 + ":" + p2;
+}
+
+//==============================================================================
+
+return main();
+
+//==============================================================================
+
