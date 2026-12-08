@@ -89,6 +89,10 @@ fn part1(args: &const Args): str
 
 fn add_id(ids: &dict_i64::dict_i64, id: &i32, lhs_id: str)
 {
+	// TODO: hard-coded simplification for test input only!
+	if lhs_id == "G" return;
+	if lhs_id == "H" return;
+
 	if ids.contains(lhs_id) return;
 	ids.set(lhs_id, i64(id));
 	id += 1;
@@ -140,6 +144,7 @@ fn part2(args: &const Args): str
 		println();
 	}
 	ids.print("ids = ");
+	//exit(0);
 
 	// TODO: analyze the graph of the matrix and eliminate other components of
 	// the graph not related to SHOVEL or X
@@ -156,6 +161,13 @@ fn part2(args: &const Args): str
 		const words = split_(line, " ,");
 		const nw = size(words);
 		const lhs_id = words[0];
+		if lhs_id == "G"
+		{
+			// TODO: hard-coded simplification for test input only!
+			continue;
+			//irow -= 1;
+		}
+
 		const il = ids.get(lhs_id);
 		println("line = ", line);
 		if index_(line, "at") >= 0
@@ -181,10 +193,10 @@ fn part2(args: &const Args): str
 			const ir = ids.get(rhs_id);
 			const dx = parse_i64(words[2]);
 			const dy = parse_i64(words[3]);
-			matrix[2*irow  , 2*il] = -1;
-			matrix[2*irow+1, 2*il+1] = -1;
-			matrix[2*irow  , 2*ir] = 1;
-			matrix[2*irow+1, 2*ir+1] = 1;
+			matrix[2*irow  , 2*il] = 1;  // beware sign errors!
+			matrix[2*irow+1, 2*il+1] = 1;
+			matrix[2*irow  , 2*ir] = -1;
+			matrix[2*irow+1, 2*ir+1] = -1;
 			rhs[2*irow]   = dx;
 			rhs[2*irow+1] = dy;
 			//println("matrix = ", matrix);
@@ -202,11 +214,11 @@ fn part2(args: &const Args): str
 			const id2 = words[5];
 			const i1 = ids.get(id1);
 			const i2 = ids.get(id2);
-			matrix[2*irow, 2*il] = 2;
+			matrix[2*irow  , 2*il] = 2;
 			matrix[2*irow+1, 2*il+1] = 2;
-			matrix[2*irow, 2*i1] = -1;
+			matrix[2*irow  , 2*i1] = -1;
 			matrix[2*irow+1, 2*i1+1] = -1;
-			matrix[2*irow, 2*i2] = -1;
+			matrix[2*irow  , 2*i2] = -1;
 			matrix[2*irow+1, 2*i2+1] = -1;
 			//println("matrix = ", matrix);
 			//println("rhs = ", rhs);
@@ -220,10 +232,13 @@ fn part2(args: &const Args): str
 		//println();
 		irow += 1;
 	}
-	xs.print("xs = ");
-	ys.print("ys = ");
+
+	println("matrix = ", matrix);
+	println("rhs = ", rhs);
+	//exit(0);
 
 	let fmatrix = 1.0 * matrix;
+	//let fmatrix = 1.0 * std::transpose(matrix);
 	let frhs = 1.0 * rhs;
 	println("fmatrix = ", fmatrix);
 	println("frhs = ", frhs);
@@ -236,13 +251,20 @@ fn part2(args: &const Args): str
 		println(ERROR_STR + "matrix solve failed");
 		exit(2);
 	}
+	println("x = ", x);
 
 	//const ans_id = "X"; // TODO
 	const ans_id = "SHOVEL";
-	if xs.contains(ans_id)
-	{
-		sum_ = str(xs.get(ans_id), ",", ys.get(ans_id));
-	}
+
+	const i = ids.get(ans_id);
+	const fx = x[2*i];
+	const fy = x[2*i+1];
+	println("fx, fy = ", fx, fy);
+
+	const ix = i64(x);
+	println("ix = ", ix);
+
+	sum_ = str(xs.get(ans_id), ",", ys.get(ans_id));
 
 	println("part 2 = ", sum_);
 	return str(sum_);
