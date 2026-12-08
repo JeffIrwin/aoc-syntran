@@ -1,0 +1,394 @@
+
+use ../../utils::*;
+use ../../dict_i64_2026 as dict_i64;
+use ../../numa as numa;
+
+//==============================================================================
+
+fn part1(args: &const Args): str
+{
+	let sum_ = "";
+
+	let lines = readlns_(args.input_filename);
+	println("lines = ", lines);
+
+	let xs = dict_i64::new();
+	let ys = dict_i64::new();
+	while true
+	{
+		// Iterate over the lines until every position is known
+		//let all_known = true;
+
+		for line in lines
+		{
+			const words = split_(line, " ,");
+			const nw = size(words);
+			const lhs_id = words[0];
+			if index_(line, "at") >= 0
+			{
+				//println("at: ", line);
+				//println("lhs_id = """, lhs_id, """");
+				const x = parse_i64(words[nw - 2]);
+				const y = parse_i64(words[nw - 1]);
+				//println("x, y = ", [x, y]);
+
+				xs.set(lhs_id, x);
+				ys.set(lhs_id, y);
+			}
+			else if index_(line, "from") >= 0
+			{
+				const rhs_id = words[nw - 1];
+				println("from: ", line);
+				println("rhs_id = """, rhs_id, """");
+
+				if not xs.contains(rhs_id)
+					continue;
+				const xr = xs.get(rhs_id);
+				const yr = ys.get(rhs_id);
+				const dx = parse_i64(words[2]);
+				const dy = parse_i64(words[3]);
+				println("dx, dy = ", [dx, dy]);
+				xs.set(lhs_id, xr + dx);
+				ys.set(lhs_id, yr + dy);
+			}
+			else if index_(line, "between") >= 0
+			{
+				const id1 = words[3];
+				const id2 = words[5];
+				if not xs.contains(id1) or not xs.contains(id2)
+					continue;
+				println("id1, id2 = ", [id1, id2]);
+				const x1 = xs.get(id1);  const y1 = ys.get(id1);
+				const x2 = xs.get(id2);  const y2 = ys.get(id2);
+
+				const x = (x1 + x2) / 2;
+				const y = (y1 + y2) / 2;
+				xs.set(lhs_id, x);
+				ys.set(lhs_id, y);
+			}
+			else
+			{
+				println(ERROR_STR + "bad line: ", line);
+				exit(1);
+			}
+			println();
+		}
+		xs.print("xs = ");
+		ys.print("ys = ");
+
+		if xs.contains("SHOVEL")
+		{
+			sum_ = str(xs.get("SHOVEL"), ",", ys.get("SHOVEL"));
+			break;
+		}
+	}
+
+	println("part 1 = ", sum_);
+	return str(sum_);
+}
+
+fn add_id(ids: &dict_i64::dict_i64, id: &i32, lhs_id: str)
+{
+	if ids.contains(lhs_id) return;
+	ids.set(lhs_id, i64(id));
+	id += 1;
+	return;
+}
+
+fn part2(args: &const Args): str
+{
+	let sum_ = "";
+
+	let lines = readlns_(args.input_filename);
+	println("lines = ", lines);
+
+	let xs = dict_i64::new();
+	let ys = dict_i64::new();
+
+	// Get the IDs of each variable to determine where their terms go in the
+	// matrix
+	let ids = dict_i64::new();
+	let id = 0;
+	for line in lines
+	{
+		const words = split_(line, " ,");
+		const nw = size(words);
+		const lhs_id = words[0];
+		if index_(line, "at") >= 0
+		{
+			add_id(&ids, &id, lhs_id);
+		}
+		else if index_(line, "from") >= 0
+		{
+			const rhs_id = words[nw - 1];
+			add_id(&ids, &id, lhs_id);
+			add_id(&ids, &id, rhs_id);
+		}
+		else if index_(line, "between") >= 0
+		{
+			const id1 = words[3];
+			const id2 = words[5];
+			add_id(&ids, &id, lhs_id);
+			add_id(&ids, &id, id1);
+			add_id(&ids, &id, id2);
+		}
+		else
+		{
+			println(ERROR_STR + "bad line: ", line);
+			exit(1);
+		}
+		println();
+	}
+	ids.print("ids = ");
+
+	// TODO: analyze the graph of the matrix and eliminate other components of
+	// the graph not related to SHOVEL or X
+
+	const n = id * 2;
+	println("n = ", n);
+	let matrix = [0; n, n];
+	let rhs    = [0; n];
+	//exit(0);
+
+	let irow = 0;
+	for line in lines
+	{
+		const words = split_(line, " ,");
+		const nw = size(words);
+		const lhs_id = words[0];
+		const il = ids.get(lhs_id);
+		println("line = ", line);
+		if index_(line, "at") >= 0
+		{
+			//println("il = ", il);
+			const x = parse_i64(words[nw - 2]);
+			const y = parse_i64(words[nw - 1]);
+			matrix[2*irow, 2*il] = 1;
+			matrix[2*irow+1, 2*il+1] = 1;
+			rhs[2*irow] = x;
+			rhs[2*irow+1] = y;
+			//println("matrix = ", matrix);
+			//println("rhs = ", rhs);
+			//exit(0);
+		}
+		else if index_(line, "from") >= 0
+		{
+			// B is +17,-161 from A
+			// B == A + 17
+			// B - A == 17
+			// [-1,  1, 0, 0,  0, 0, 0, 0, 0] == [17]
+			const rhs_id = words[nw - 1];
+			const ir = ids.get(rhs_id);
+			const dx = parse_i64(words[2]);
+			const dy = parse_i64(words[3]);
+			matrix[2*irow  , 2*il] = -1;
+			matrix[2*irow+1, 2*il+1] = -1;
+			matrix[2*irow  , 2*ir] = 1;
+			matrix[2*irow+1, 2*ir+1] = 1;
+			rhs[2*irow]   = dx;
+			rhs[2*irow+1] = dy;
+			//println("matrix = ", matrix);
+			//println("rhs = ", rhs);
+			//exit(0);
+		}
+		else if index_(line, "between") >= 0
+		{
+			// D is between E and B
+			// D == (E + B) / 2
+			// 2*D == E + B
+			// 2*D - B - E == 0
+			// [ 0, -1, 0, 2, -1, 0, 0, 0, 0] == [0]
+			const id1 = words[3];
+			const id2 = words[5];
+			const i1 = ids.get(id1);
+			const i2 = ids.get(id2);
+			matrix[2*irow, 2*il] = 2;
+			matrix[2*irow+1, 2*il+1] = 2;
+			matrix[2*irow, 2*i1] = -1;
+			matrix[2*irow+1, 2*i1+1] = -1;
+			matrix[2*irow, 2*i2] = -1;
+			matrix[2*irow+1, 2*i2+1] = -1;
+			//println("matrix = ", matrix);
+			//println("rhs = ", rhs);
+			//exit(0);
+		}
+		else
+		{
+			println(ERROR_STR + "bad line: ", line);
+			exit(1);
+		}
+		//println();
+		irow += 1;
+	}
+	xs.print("xs = ");
+	ys.print("ys = ");
+
+	let fmatrix = 1.0 * matrix;
+	let frhs = 1.0 * rhs;
+	println("fmatrix = ", fmatrix);
+	println("frhs = ", frhs);
+
+	let x = frhs;
+	let copy = fmatrix;
+	const io = numa::lu_invmul_vec_f64(&copy, &x);
+	if io != 0
+	{
+		println(ERROR_STR + "matrix solve failed");
+		exit(2);
+	}
+
+	//const ans_id = "X"; // TODO
+	const ans_id = "SHOVEL";
+	if xs.contains(ans_id)
+	{
+		sum_ = str(xs.get(ans_id), ",", ys.get(ans_id));
+	}
+
+	println("part 2 = ", sum_);
+	return str(sum_);
+}
+
+fn part2_idk(args: &const Args): str
+{
+	let sum_ = "";
+
+	let lines = readlns_(args.input_filename);
+	println("lines = ", lines);
+
+	let xs = dict_i64::new();
+	let ys = dict_i64::new();
+	while true
+	{
+		// Iterate over the lines until every position is known
+		for line in lines
+		{
+			const words = split_(line, " ,");
+			const nw = size(words);
+			const lhs_id = words[0];
+			if index_(line, "at") >= 0
+			{
+				const x = parse_i64(words[nw - 2]);
+				const y = parse_i64(words[nw - 1]);
+				xs.set(lhs_id, x);
+				ys.set(lhs_id, y);
+			}
+			else if index_(line, "from") >= 0
+			{
+				const rhs_id = words[nw - 1];
+				println("from: ", line);
+				println("rhs_id = """, rhs_id, """");
+
+				if xs.contains(rhs_id)
+				{
+					const xr = xs.get(rhs_id);
+					const yr = ys.get(rhs_id);
+					const dx = parse_i64(words[2]);
+					const dy = parse_i64(words[3]);
+					println("dx, dy = ", [dx, dy]);
+					xs.set(lhs_id, xr + dx);
+					ys.set(lhs_id, yr + dy);
+				}
+				else if xs.contains(lhs_id)
+				{
+					const xl = xs.get(lhs_id);
+					const yl = ys.get(lhs_id);
+					const dx = parse_i64(words[2]);
+					const dy = parse_i64(words[3]);
+					xs.set(rhs_id, xl - dx);
+					ys.set(rhs_id, yl - dy);
+				}
+			}
+			else if index_(line, "between") >= 0
+			{
+				const id1 = words[3];
+				const id2 = words[5];
+
+				// This is the algebraic equation that we might need to
+				// rearrange, depending on which terms are known and which are
+				// unknown:
+				//
+				//     xl = (x1 + x2) / 2;
+				//
+				if xs.contains(id1) and xs.contains(id2)
+				{
+					println("id1, id2 = ", [id1, id2]);
+					const x1 = xs.get(id1);  const y1 = ys.get(id1);
+					const x2 = xs.get(id2);  const y2 = ys.get(id2);
+
+					const x = (x1 + x2) / 2;
+					const y = (y1 + y2) / 2;
+					xs.set(lhs_id, x);
+					ys.set(lhs_id, y);
+				}
+				else if xs.contains(lhs_id) and xs.contains(id1)
+				{
+					// xl = (x1 + x2) / 2;
+					// 2*xl = x1 + x2;
+					// 2*xl - x1 = x2;
+					// x2 = 2*xl - x1;
+					const x1 = xs.get(id1)   ;  const y1 = ys.get(id1);
+					const xl = xs.get(lhs_id);  const yl = ys.get(lhs_id);
+					xs.set(id2, 2 * xl - x1);
+					ys.set(id2, 2 * yl - y1);
+				}
+				else if xs.contains(lhs_id) and xs.contains(id2)
+				{
+					const x2 = xs.get(id2)   ;  const y2 = ys.get(id2);
+					const xl = xs.get(lhs_id);  const yl = ys.get(lhs_id);
+					xs.set(id1, 2 * xl - x2);
+					ys.set(id1, 2 * yl - y2);
+				}
+			}
+			else
+			{
+				println(ERROR_STR + "bad line: ", line);
+				exit(1);
+			}
+			println();
+		}
+		xs.print("xs = ");
+		ys.print("ys = ");
+
+		if xs.contains("X")
+		{
+			sum_ = str(xs.get("X"), ",", ys.get("X"));
+			break;
+		}
+	}
+
+	println("part 2 = ", sum_);
+	return str(sum_);
+}
+
+//==============================================================================
+
+fn main(): str
+{
+	// For unit-testing (within the syntran repo), this main fn returns a value
+	// to be compared with expected results
+	println();
+	println(MAGENTA + "Starting AOC syntran main 2026/7" + RESET);
+	const args = parse_args();
+
+	let p1 = ""; let p2 = "";
+
+	if (args.do_p1) p1 = part1(&args);
+	if (args.do_p2) p2 = part2(&args);
+
+	const expect1 = "REPLACE_ME_P1";
+	const expect2 = "REPLACE_ME_P2";
+	const expect1_test = "REPLACE_ME_P1_TEST";
+	const expect2_test = "REPLACE_ME_P2_TEST";
+	check_aoc_results(args, p1, p2, expect1, expect2, expect1_test, expect2_test);
+
+	println(GREEN + "Ending AOC syntran main" + RESET);
+	println();
+	return p1 + ":" + p2;
+}
+
+//==============================================================================
+
+return main();
+
+//==============================================================================
+
