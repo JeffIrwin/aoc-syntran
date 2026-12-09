@@ -1,0 +1,76 @@
+
+use ../../utils::*;
+//use ../../dict_i64_2026 as dict_i64;
+
+//==============================================================================
+
+fn part1(args: &const Args): str
+{
+	let sum_ = "";
+
+	let f = open(args.input_filename, "r");
+	const seed = split_(readln(f), " ")[1];
+	const pass_beg = parse_i32(split_(readln(f), " ")[2]) - 1;
+	const pass_len = parse_i32(split_(readln(f), " ")[2]);
+	const pass_end = pass_beg + pass_len;
+	println("seed     = ", seed);
+	println("pass_beg = ", pass_beg);
+	println("pass_len = ", pass_len);
+	close(f);
+
+	let s = seed;
+	let k = 0;
+	while true
+	{
+		k += 1;
+		println("s = ", s);
+
+		const slice = s[k-1: k-1 + k];
+		//println("slice = ", slice);
+
+		s += slice[:-1:];
+
+		if len(s) > pass_end
+		{
+			sum_ = s[pass_beg: pass_end];
+			break;
+		}
+		//if (k == 10) break;
+	}
+
+	println("part 1 = ", sum_);
+	return str(sum_);
+}
+
+//==============================================================================
+
+fn main(): str
+{
+	// For unit-testing (within the syntran repo), this main fn returns a value
+	// to be compared with expected results
+	println();
+	println(MAGENTA + "Starting AOC syntran main 2026/8" + RESET);
+	const args = parse_args();
+
+	let p1 = ""; let p2 = "";
+
+	if (args.do_p1) p1 = part1(&args);
+	//if (args.do_p2) p2 = part2(&args);
+
+	const expect1 = "mhsvkpmhfdvksdpm";
+	const expect2 = "REPLACE_ME_P2";
+	const expect1_test = "dceacbed";
+	const expect2_test = "REPLACE_ME_P2_TEST";
+	check_aoc_results(args, p1, p2, expect1, expect2, expect1_test, expect2_test);
+
+	println(GREEN + "Ending AOC syntran main" + RESET);
+	println();
+	return p1 + ":" + p2;
+}
+
+//==============================================================================
+
+return main();
+
+//==============================================================================
+

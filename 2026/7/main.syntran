@@ -245,9 +245,21 @@ fn part2(args: &const Args): str
 		irow += 1;
 	}
 
-	// Find the minimum-norm solution of the underdetermined system a @ x == b:
+	// Find the minimum-norm solution of the under-determined system a @ x == b:
 	//
 	//     x == transpose(a) @ y,  where  (a @ transpose(a)) @ y == b
+	//
+	// I needed help from claude to figure out this part -- I failed to realize
+	// that the system wasn't square and it was under-determined. That seems
+	// obvious in hindsight since my `a` matrix came out as singular regardless
+	// of whether I used the n*n x-only system or the double-sized combined x-y
+	// system, both with partial pivoting and complete pivoting (reverted
+	// without commit)
+	//
+	// Everyone on reddit was just using z3 which seems like overkill -- lu
+	// factorization on floats is fine if you can get the right matrix to give
+	// it. There's no need for ILP. I happen to have numa::lu factor/solve lying
+	// around from 2023/24's hailstone problem
 	//
 	let aat = a @ std::transpose(a);
 	let pivot = [0: m];
