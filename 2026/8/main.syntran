@@ -37,8 +37,37 @@ fn part1(args: &const Args): str
 		}
 		//if (k == 10) break;
 	}
+	println("s = ", s);
 
 	println("part 1 = ", sum_);
+	return str(sum_);
+}
+
+fn part2(args: &const Args): str
+{
+	let sum_ = "";
+
+	let f = open(args.input_filename, "r");
+	const seed = split_(readln(f), " ")[1];
+	const pass_beg = parse_i32(split_(readln(f), " ")[2]) - 1;
+	const pass_len = parse_i32(split_(readln(f), " ")[2]);
+	const pass_end = pass_beg + pass_len;
+	println("seed     = ", seed);
+	println("pass_beg = ", pass_beg);
+	println("pass_len = ", pass_len);
+	close(f);
+
+	let nadd = 100_000_000_000_000;
+	println("nadd = ", nadd);
+
+	// idk man. i feel like we have to look at the pattern of which indices each
+	// "a" character appears at and try to find some pattern where we can work
+	// it out, maybe like a triangular number sum, to efficiently compute
+	// positions circa 100_000_000_000_000
+	//
+	// the slice reversal makes the patterns lowkey irregular though
+
+	println("part 2 = ", sum_);
 	return str(sum_);
 }
 
@@ -55,7 +84,7 @@ fn main(): str
 	let p1 = ""; let p2 = "";
 
 	if (args.do_p1) p1 = part1(&args);
-	//if (args.do_p2) p2 = part2(&args);
+	if (args.do_p2) p2 = part2(&args);
 
 	const expect1 = "mhsvkpmhfdvksdpm";
 	const expect2 = "REPLACE_ME_P2";

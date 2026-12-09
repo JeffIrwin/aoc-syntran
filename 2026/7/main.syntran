@@ -88,13 +88,6 @@ fn part1(args: &const Args): str
 	return str(sum_);
 }
 
-fn add_id(ids: &dict_i64::dict_i64, id: &i32, lhs_id: str)
-{
-	if ids.contains(lhs_id) return;
-	ids.set(lhs_id, i64(id));
-	id += 1;
-	return;
-}
 fn connect(graph: &dict_str::dict_str, a: str, b: str)
 {
 	let anbrs = graph.get(a);
@@ -131,7 +124,6 @@ fn part2(args: &const Args): str
 	// Get the global IDs of each variable to determine where their terms go in
 	// the matrix. Global IDs are for the full system including components
 	// unrelated to the point of interest
-	let gids = dict_i64::new();
 	let graph = dict_str::new();
 	let fixed = dict_i64::new();
 	let id = 0;
@@ -142,23 +134,17 @@ fn part2(args: &const Args): str
 		const lhs_id = words[0];
 		if index_(line, "at") >= 0
 		{
-			add_id(&gids, &id, lhs_id);
 			fixed.set(lhs_id, 1'i64);
 		}
 		else if index_(line, "from") >= 0
 		{
 			const rhs_id = words[nw - 1];
-			add_id(&gids, &id, lhs_id);
-			add_id(&gids, &id, rhs_id);
 			connect(&graph, lhs_id, rhs_id);
 		}
 		else if index_(line, "between") >= 0
 		{
 			const id1 = words[3];
 			const id2 = words[5];
-			add_id(&gids, &id, lhs_id);
-			add_id(&gids, &id, id1);
-			add_id(&gids, &id, id2);
 			connect(&graph, lhs_id, id1);
 			connect(&graph, lhs_id, id2);
 			connect(&graph, id1, id2);
@@ -169,7 +155,6 @@ fn part2(args: &const Args): str
 			exit(1);
 		}
 	}
-	//gids.print("gids = ");
 	//graph.print("graph = ");
 
 	// The point of interest
