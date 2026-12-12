@@ -18,29 +18,134 @@ fn part1(args: &const Args): str
 	println("pass_len = ", pass_len);
 	close(f);
 
-	let s = seed;
+	let map_from  = [-1; pass_end];  // index map array for debugging
+	let map_from2 = [-1; pass_end];
+
+	let s = repeat(" ", pass_end);  // allocate once at final full size
+	let ns = len(seed);
+	const ns0 = ns;
+	s[0: ns] = seed;
 	let k = 0;
 	while true
 	{
 		k += 1;
-		println("s = ", s);
 
-		const slice = s[k-1: k-1 + k];
-		//println("slice = ", slice);
+		// String length at each step is the initial length `ns0` plus a
+		// triangular number
+		println("k, ns = ", [i64(k), ns, ns0 + k * (k-1) / 2]);
+		//println("s = ", s[0:ns]);
 
-		s += slice[:-1:];
-
-		if len(s) > pass_end
+		for i in [2*k - 2: -1: k - 2]
 		{
-			sum_ = s[pass_beg: pass_end];
-			break;
+			if ns >= pass_end
+				break;
+			s[ns] = s[i];
+			map_from[ns] = i;
+			ns += 1;
 		}
-		//if (k == 10) break;
+		if ns >= pass_end
+			break;
 	}
 	println("s = ", s);
 
+	// Work out map_from2 without brute iteration. This is the basis for an
+	// efficient part 2 solution
+	for ii in [0'i64: pass_end]
+	{
+		if ii < ns0
+			continue;  // within initial seed, there is nothing it's mapped from
+		let from = 0'i64;
+
+		// At which step `istep` will the character at index `ii` be set?
+		//
+		// This while loop is still a bit brutish but could be optimized with a
+		// search by doubling followed by bisection
+		let istep = 0'i64;
+		while ns0 + istep * (istep+1) / 2 <= ii
+		//while ns0 + istep * (istep-1) / 2 <= ii
+			istep += 1;
+
+		//const k0 = ns0 + istep * (istep+1) / 2;
+		const k0 = ns0 + istep * (istep-1) / 2;
+		//from = 2 * istep - k0 + ii - 2;
+		//from = 2 * istep - (ii - k0);
+		from = 2 * (istep - 1) - (ii - k0);
+
+		println("ii * = ", [ii, k0, istep, from]);
+
+		map_from2[ii] = from;
+	}
+	println("map_from  = ", map_from);
+	println("map_from2 = ", map_from2);
+
+	let ans2 = repeat(" ", pass_len);
+	println("ans2  = """, ans2, """");
+	for ii in [i64(pass_beg): pass_end]
+	{
+		const ia = ii - pass_beg;
+		const from = get_from(ii, ns0);
+		const ic = get_from_iter(ii, ns0);
+		const c = seed[ic];
+
+		println("ii * = ", [ii, from, ic]);
+
+		ans2[ia] = c;
+	}
+	println("ans2  = """, ans2, """");
+
+	println("map diff norm = ", sum(abs(map_from - map_from2)));
+	if not all(map_from == map_from2)
+	{
+		println(ERROR_STR + "bad map calculation");
+		exit(1);
+	}
+
+	sum_ = s[pass_beg: pass_end];
 	println("part 1 = ", sum_);
 	return str(sum_);
+}
+
+fn get_from_iter(ii: i64, ns0: i64): i64
+{
+	// Which index is the character at `ii` copied from, in a recursive or
+	// iterative sense?
+	//
+	// Return value will be less than `ns0`, i.e. it can be used to index into a
+	// small initial seed str without doing any intermediate copies
+	let from = ii;
+	while from >= ns0
+		from = get_from(from, ns0);
+	return from;
+}
+
+fn get_from(ii: i64, ns0: i64): i64
+{
+	// Which index is the character at `ii` copied from, from a single level of
+	// copying only?
+	//
+	// Return value will be relatively close to input `ii`
+
+	//****************
+
+	// At which step `istep` will the character at index `ii` be set?
+	//
+	// String length at each step is the initial length `ns0` plus a triangular
+	// number
+	//
+	// This while loop is still a bit brutish but could be optimized with a
+	// search by doubling followed by bisection
+	let istep = 0'i64;
+	while ns0 + istep * (istep+1) / 2 <= ii
+	//while ns0 + istep * (istep-1) / 2 <= ii
+		istep += 1;
+
+	//const k0 = ns0 + istep * (istep+1) / 2;
+	const k0 = ns0 + istep * (istep-1) / 2;  // character at index `k0` is the first one set at this step
+	//from = 2 * istep - k0 + ii - 2;
+	//from = 2 * istep - (ii - k0);
+	const from = 2 * (istep - 1) - (ii - k0);
+
+	return from;
 }
 
 fn part2(args: &const Args): str
@@ -60,12 +165,24 @@ fn part2(args: &const Args): str
 	let nadd = 100_000_000_000_000;
 	println("nadd = ", nadd);
 
-	// idk man. i feel like we have to look at the pattern of which indices each
-	// "a" character appears at and try to find some pattern where we can work
-	// it out, maybe like a triangular number sum, to efficiently compute
-	// positions circa 100_000_000_000_000
-	//
-	// the slice reversal makes the patterns lowkey irregular though
+	const ns0 = len(seed);
+	let ans2 = repeat(" ", pass_len);
+	println("ans2  = """, ans2, """");
+	for ii in [i64(pass_beg): pass_end]
+	{
+		//println("ii = ", ii);
+		const ia = ii - pass_beg;
+		//const from = get_from(ii + nadd, ns0);
+		const ic = get_from_iter(ii + nadd, ns0);
+		const c = seed[ic];
+
+		//println("ii * = ", [ii + nadd, ic]);
+		//println();
+
+		ans2[ia] = c;
+	}
+	println("ans2  = """, ans2, """");
+	sum_ = ans2;
 
 	println("part 2 = ", sum_);
 	return str(sum_);
@@ -87,9 +204,9 @@ fn main(): str
 	if (args.do_p2) p2 = part2(&args);
 
 	const expect1 = "mhsvkpmhfdvksdpm";
-	const expect2 = "REPLACE_ME_P2";
+	const expect2 = "vkpmshfdvkppdshf";
 	const expect1_test = "dceacbed";
-	const expect2_test = "REPLACE_ME_P2_TEST";
+	const expect2_test = "edebcaac";
 	check_aoc_results(args, p1, p2, expect1, expect2, expect1_test, expect2_test);
 
 	println(GREEN + "Ending AOC syntran main" + RESET);
