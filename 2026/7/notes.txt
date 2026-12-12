@@ -1,0 +1,32 @@
+A is at 10606,13707
+B is +17,-161 from A
+C is -91,+60 from D
+E is at 10379,13888
+G is +0,-0 from H
+SHOVEL is between F and C
+F is at 9960,13817
+D is between E and B
+
+A 1
+B 2
+C 3
+D 4
+E 5
+F 6
+G 7
+H 8
+S 9
+
+B == A + 17
+B - A == 17
+
+D == (E + B) / 2
+2*D == E + B
+2*D - B - E == 0
+
+[ 1,  0, 0, 0,  0, 0, 0, 0, 0] == [10606]
+[-1,  1, 0, 0,  0, 0, 0, 0, 0] == [17]
+...
+[ 0, -1, 0, 2, -1, 0, 0, 0, 0] == [0]
+
+A * x == b
