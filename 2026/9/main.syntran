@@ -62,9 +62,23 @@ fn deduce(g: &[str; :,:])
 		if (blk_l and blk_r) g[x,y] = "|";
 		if (blk_u and blk_d) g[x,y] = "-";
 
-		println("x, y = ", [x, y]);
-		println("g3 = ", g3);
-		println();
+		//println("x, y = ", [x, y]);
+		//println("g3 = ", g3);
+		//println();
+	}
+}
+
+fn deduce_iter(g: &[str; :,:])
+{
+	// Multi-pass iterative deducer
+	while true
+	{
+		// Make multiple passes until we can no longer deduce anything new
+		const g0 = g;
+		deduce(&g);
+		//print_char_mat(&g);
+		if all(g == g0)
+			break;
 	}
 }
 
@@ -78,15 +92,8 @@ fn part1(args: &const Args): str
 	const ny = i32(size(g,1));
 	println("nx, ny = ", [nx, ny]);
 
-	while true
-	{
-		// Make multiple passes until we can no longer deduce anything new
-		const g0 = g;
-		deduce(&g);
-		print_char_mat(&g);
-		if all(g == g0)
-			break;
-	}
+	deduce_iter(&g);
+	print_char_mat(&g);
 
 	// Checksum
 	for y in [0: ny]
@@ -108,6 +115,324 @@ fn part1(args: &const Args): str
 	return str(sum_);
 }
 
+fn part2(args: &const Args): str
+{
+	let sum_ = 0'i64;
+
+	let g = read_char_mat(args.input_filename);
+	println("Initial grid:");
+	print_char_mat(&g);
+	const nx = i32(size(g,0));
+	const ny = i32(size(g,1));
+	println("nx, ny = ", [nx, ny]);
+
+	// Stage 1: solve the trivial bits like part 1 first to reduce the search
+	// space of the recursive backtracking stage
+	while true
+	{
+		// Make multiple passes until we can no longer deduce anything new
+		const g0 = g;
+		deduce(&g);
+		//print_char_mat(&g);
+		if all(g == g0)
+			break;
+	}
+	println("Stage 1 grid:");
+	print_char_mat(&g);
+
+	// Stage 2: recursive backtracking. Compare my sudoku solver, github link
+	// tbd
+	let is_solved = solve(&g, 0, 0);
+	const dummy = get_components(&g);
+
+	println("Stage 2 grid:");
+	print_char_mat(&g);
+	if not is_solved
+	{
+		println(ERROR_STR + "cannot solve trace loop problem");
+		exit(1);
+	}
+
+	// Checksum
+	for y in [0: ny]
+	for x in [0: nx]
+	{
+		let base = 0;
+		const c = g[x,y];
+		if (c == "|") base = 2;
+		if (c == "-") base = 3;
+		if (c == "F") base = 5;
+		if (c == "7") base = 7;
+		if (c == "L") base = 11;
+		if (c == "J") base = 13;
+
+		sum_ += base * (y + 1000 * x + 1);  // this extra +1 almost fucked me :/
+	}
+
+	println("part 2 = ", sum_);
+	return str(sum_);
+}
+
+const TRACE_CHARS = [
+	"|",
+	"-",
+	"F",
+	"7",
+	"L",
+	"J",
+];
+
+fn get_components(g: &const [str; :,:]): [i32; :,:]
+{
+	// Makes an int grid with 1 (not 0) on the first component (not necessarily
+	// a loop), 2 on the second, ...
+	//
+	// Mark dead ends with -1, -2, etc.
+	//
+	// Obstructions (#) and unfilled positions can stay 0
+	const nx = i32(size(g,0));
+	const ny = i32(size(g,1));
+	let ig = [0; nx, ny];
+
+	let id = 1;
+	for y in [0: ny]
+	for x in [0: nx]
+	{
+		if ig[x,y] != 0
+			continue;  // already marked
+		if g[x,y] == "#" or g[x,y] == "."
+			continue;  // stay at 0
+		dfs(&g, &ig, x, y, id);
+		id += 1;
+	}
+
+	//println("ig = ", ig);
+	return ig;
+}
+
+fn dfs(g: &const [str; :,:], ig: &[i32; :,:], x: i32, y: i32, id: i32)
+{
+	//println("x, y, id = ", [x, y, id]);
+	if (ig[x,y] != 0) return;  // already seen
+	const nx = i32(size(g,0));
+	const ny = i32(size(g,1));
+	if (x < 0) return;
+	if (y < 0) return;
+	if (x >= nx) return;
+	if (y >= ny) return;
+	ig[x,y] = id;
+
+	let g3 = ["#"; 3, 3];
+	for yn in [max(y-1, 0): min(y+2, ny)]
+	for xn in [max(x-1, 0): min(x+2, nx)]
+		g3[xn-x+1, yn-y+1] = g[xn, yn];
+
+	// Up/down/left/right neighbors
+	const u = g3[1,0];
+	const d = g3[1,2];
+	const l = g3[0,1];
+	const r = g3[2,1];
+
+	const con_l = any(l == ["-", "F", "L"]);
+	const con_d = any(d == ["|", "L", "J"]);
+	const con_u = any(u == ["|", "F", "7"]);
+	const con_r = any(r == ["-", "7", "J"]);
+
+	// Current char
+	const c = g[x,y];
+	switch c {
+		case "-" {
+			if (con_l) dfs(&g, &ig, x-1, y, id); else ig[x,y] = -abs(ig[x,y]);
+			if (con_r) dfs(&g, &ig, x+1, y, id); else ig[x,y] = -abs(ig[x,y]);
+		}
+		case "|" {
+			if (con_u) dfs(&g, &ig, x, y-1, id); else ig[x,y] = -abs(ig[x,y]);
+			if (con_d) dfs(&g, &ig, x, y+1, id); else ig[x,y] = -abs(ig[x,y]);
+		}
+		case "F" {
+			if (con_r) dfs(&g, &ig, x+1, y, id); else ig[x,y] = -abs(ig[x,y]);
+			if (con_d) dfs(&g, &ig, x, y+1, id); else ig[x,y] = -abs(ig[x,y]);
+		}
+		case "7" {
+			if (con_l) dfs(&g, &ig, x-1, y, id); else ig[x,y] = -abs(ig[x,y]);
+			if (con_d) dfs(&g, &ig, x, y+1, id); else ig[x,y] = -abs(ig[x,y]);
+		}
+		case "L" {
+			if (con_r) dfs(&g, &ig, x+1, y, id); else ig[x,y] = -abs(ig[x,y]);
+			if (con_u) dfs(&g, &ig, x, y-1, id); else ig[x,y] = -abs(ig[x,y]);
+		}
+		case "J" {
+			if (con_l) dfs(&g, &ig, x-1, y, id); else ig[x,y] = -abs(ig[x,y]);
+			if (con_u) dfs(&g, &ig, x, y-1, id); else ig[x,y] = -abs(ig[x,y]);
+		}
+	}
+	return;
+}
+
+fn has_dead_end(g: &const [str; :,:], ig: &const [i32; :,:]): bool
+{
+	const nx = i32(size(g,0));
+	const ny = i32(size(g,1));
+	for y in [0: ny]
+	for x in [0: nx]
+	{
+		if ig[x,y] >= 0
+			continue;
+		let u = "#";
+		let d = "#";
+		let l = "#";
+		let r = "#";
+		if (y > 0)    u = g[x, y-1];
+		if (x > 0)    l = g[x-1, y];
+		if (y < ny-1) d = g[x, y+1];
+		if (x < nx-1) r = g[x+1, y];
+
+		// Any end-of-line (negative ig) must have an unfilled neighbor,
+		// otherwise it's a dead end
+		if not any([u, d, l, r] == ".")
+			return true;
+	}
+	return false;
+}
+
+fn has_closed_mini_loop(g: &const [str; :,:], ig: &const [i32; :,:]): bool
+{
+	// Is there a closed mini loop that doesn't fill the whole board?
+	const nloop = maxval(ig);
+	const nx = i32(size(g,0));
+	const ny = i32(size(g,1));
+
+	// Check each loop
+	for il in [1: nloop+1]
+	{
+		const is_open = any(ig == -il);
+		if is_open
+			continue;
+		let fills_grid = true;
+		for y in [0: ny]
+		for x in [0: nx]
+		{
+			if not fills_grid
+				break;
+			fills_grid = fills_grid and g[x,y] != "." and ig[x,y] == il;
+		}
+		if not fills_grid
+			return true;
+	}
+	return false;
+}
+
+let y0 = -1;
+fn solve(g: &[str; :,:], x: i32, y: i32): bool
+{
+	//println("x, y = ", [x, y]);
+	if y > y0
+	{
+		y0 = y;
+		println("y = ", y);
+	}
+
+	// Recursive backtracking solver for today's "lazy/loopy river" problem,
+	// starting at position [x,y] in grid `g`
+	const nx = i32(size(g,0));
+	const ny = i32(size(g,1));
+	if g[x,y] == "."
+	{
+		let u = "#";
+		let d = "#";
+		let l = "#";
+		let r = "#";
+		if (y > 0)    u = g[x, y-1];
+		if (x > 0)    l = g[x-1, y];
+		if (y < ny-1) d = g[x, y+1];
+		if (x < nx-1) r = g[x+1, y];
+
+		const blk_u = any(u == ["#", "-", "L", "J"]);
+		const blk_d = any(d == ["#", "-", "F", "7"]);
+		const blk_l = any(l == ["#", "|", "7", "J"]);
+		const blk_r = any(r == ["#", "|", "F", "L"]);
+
+		// Fill in current position
+		for tc in TRACE_CHARS
+		{
+			// Basic pruning to skip blocked `tc` chars
+			switch tc
+			{
+				case "|" when blk_u or blk_d
+					continue;
+				case "-" when blk_l or blk_r
+					continue;
+				case "L" when blk_u or blk_r
+					continue;
+				case "F" when blk_d or blk_r
+					continue;
+				case "7" when blk_d or blk_l
+					continue;
+				case "J" when blk_u or blk_l
+					continue;
+			}
+
+			g[x,y] = tc;
+
+			// Check loops. must not have any closed mini loops
+			const ig = get_components(&g);
+			if has_closed_mini_loop(&g, &ig)
+			{
+				//return false;
+				continue;
+			}
+
+			if has_dead_end(&g, &ig)
+				continue;
+
+			//********
+
+			// Do a deduce_iter() here, to reduce search space. First
+			// backup a copy of g
+			const g0 = g;
+			deduce_iter(&g);
+
+			if solve(&g, x, y)
+				return true;
+
+			// Restore from copy (before next inner loop iter)
+			g = g0;
+		}
+		return false;
+		//return true;
+	}
+	else  // != "."
+	{
+		// Advance to next position
+		if x < nx-1
+		{
+			x += 1;  // this row
+		}
+		else if y < ny-1
+		{
+			x = 0;   // next row
+			y += 1;
+		}
+		else
+		{
+			// Filled whole grid
+
+			// Check exactly 1 closed loop
+			const ig = get_components(&g);
+			if any(abs(ig) == 2)
+				return false;  // multiple components
+			if any(ig == -1)
+				return false;  // open loop
+
+			return true;
+		}
+
+		return solve(&g, x, y);
+		//return true;
+	}
+	return false; // unreachable
+}
+
 //==============================================================================
 
 fn main(): str
@@ -121,7 +446,7 @@ fn main(): str
 	let p1 = ""; let p2 = "";
 
 	if (args.do_p1) p1 = part1(&args);
-	//if (args.do_p2) p2 = part2(&args);
+	if (args.do_p2) p2 = part2(&args);
 
 	const expect1 = "REPLACE_ME_P1";
 	const expect2 = "REPLACE_ME_P2";
