@@ -377,6 +377,21 @@ fn solve(g: &[str; :,:], x: i32, y: i32): bool
 			case "J" when blk_u or blk_l continue;
 		}
 
+		// Also prune if current char blocks a neighbor. Above we have only
+		// pruned the opposite case -- if a neighbor blocks the current char
+		if any(u == ["|", "F", "7"])
+			if any(tc == ["-", "F", "7"])
+				continue;
+		if any(d == ["|", "J", "L"])
+			if any(tc == ["-", "J", "L"])
+				continue;
+		if any(l == ["-", "F", "L"])
+			if any(tc == ["|", "F", "L"])
+				continue;
+		if any(r == ["-", "J", "7"])
+			if any(tc == ["|", "J", "7"])
+				continue;
+
 		g[x,y] = tc;
 
 		// Check loops. must not have any closed mini loops
