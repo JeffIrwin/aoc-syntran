@@ -4,6 +4,70 @@ use ../../utils::*;
 
 //==============================================================================
 
+fn deduce(g: &[str; :,:])
+{
+	// Make a single pass over the grid and deduce any traces that we can, based
+	// only on immediate local neighbors
+	const nx = i32(size(g,0));
+	const ny = i32(size(g,1));
+	for y in [0: ny]
+	for x in [0: nx]
+	{
+		if (g[x,y] != ".") continue;
+
+		// Small local 3x3 grid of tiles around our current [x,y] position,
+		// padded with "#" out of global bounds
+		let g3 = ["#"; 3, 3];
+		for yn in [max(y-1, 0): min(y+2, ny)]
+		for xn in [max(x-1, 0): min(x+2, nx)]
+			g3[xn-x+1, yn-y+1] = g[xn, yn];
+
+		// Up/down/left/right neighbors
+		const u = g3[1,0];
+		const d = g3[1,2];
+		const l = g3[0,1];
+		const r = g3[2,1];
+
+		// Which directions are we blocked in?
+		const blk_u = any(u == ["#", "-", "L", "J"]);
+		const blk_d = any(d == ["#", "-", "F", "7"]);
+		const blk_l = any(l == ["#", "|", "7", "J"]);
+		const blk_r = any(r == ["#", "|", "F", "L"]);
+
+		// Which directions are we connected in?
+		const con_l = any(l == ["-", "F", "L"]);
+		const con_d = any(d == ["|", "L", "J"]);
+		const con_u = any(u == ["|", "F", "7"]);
+		const con_r = any(r == ["-", "7", "J"]);
+
+		//****************
+
+		// Fill in blocked corners
+		if (blk_u and blk_l) g[x,y] = "F";
+		if (blk_u and blk_r) g[x,y] = "7";
+		if (blk_d and blk_l) g[x,y] = "L";
+		if (blk_d and blk_r) g[x,y] = "J";
+
+		// Horizontal/vertical connections
+		if (con_l and con_r) g[x,y] = "-";
+		if (con_u and con_d) g[x,y] = "|";
+
+		// Corner connections
+		if (con_l and con_u) g[x,y] = "J";
+		if (con_l and con_d) g[x,y] = "7";
+		if (con_r and con_u) g[x,y] = "L";
+		if (con_r and con_d) g[x,y] = "F";
+
+		// Blocked left and right must be a pipe
+		if (blk_l and blk_r) g[x,y] = "|";
+		if (blk_u and blk_d) g[x,y] = "-";
+
+		println("x, y = ", [x, y]);
+		println("g3 = ", g3);
+		println();
+	}
+}
+
 fn part1(args: &const Args): str
 {
 	let sum_ = 0'i64;
@@ -16,77 +80,15 @@ fn part1(args: &const Args): str
 
 	while true
 	{
-		// Make multiple passes until we can no longer deduce anything
+		// Make multiple passes until we can no longer deduce anything new
 		const g0 = g;
-
-		for y in [0: ny]
-		for x in [0: nx]
-		{
-			if (g[x,y] != ".") continue;
-
-			// Small local 3x3 grid of tiles around our current [x,y] position,
-			// padded with "#" out of global bounds
-			let g3 = ["#"; 3, 3];
-			for yn in [max(y-1, 0): min(y+2, ny)]
-			for xn in [max(x-1, 0): min(x+2, nx)]
-				g3[xn-x+1, yn-y+1] = g[xn, yn];
-
-			// Up/down/left/right neighbors
-			const u = g3[1,0];
-			const d = g3[1,2];
-			const l = g3[0,1];
-			const r = g3[2,1];
-
-			// Which directions are we blocked in?
-			const blk_u = any(u == ["#", "-", "L", "J"]);
-			const blk_d = any(d == ["#", "-", "F", "7"]);
-			const blk_l = any(l == ["#", "|", "7", "J"]);
-			const blk_r = any(r == ["#", "|", "F", "L"]);
-
-			// Which directions are we connected in?
-			const con_l = any(l == ["-", "F", "L"]);
-			const con_d = any(d == ["|", "L", "J"]);
-			const con_u = any(u == ["|", "F", "7"]);
-			const con_r = any(r == ["-", "7", "J"]);
-
-			//****************
-
-			// Fill in blocked corners
-			if (blk_u and blk_l) g[x,y] = "F";
-			if (blk_u and blk_r) g[x,y] = "7";
-			if (blk_d and blk_l) g[x,y] = "L";
-			if (blk_d and blk_r) g[x,y] = "J";
-
-			// Horizontal/vertical connections
-			if (con_l and con_r) g[x,y] = "-";
-			if (con_u and con_d) g[x,y] = "|";
-
-			// Corner connections
-			if (con_l and con_u) g[x,y] = "J";
-			if (con_l and con_d) g[x,y] = "7";
-			if (con_r and con_u) g[x,y] = "L";
-			if (con_r and con_d) g[x,y] = "F";
-
-			// Blocked left and right must be a pipe
-			if (blk_l and blk_r) g[x,y] = "|";
-			if (blk_u and blk_d) g[x,y] = "-";
-
-			println("x, y = ", [x, y]);
-			println("g3 = ", g3);
-			println();
-		}
+		deduce(&g);
 		print_char_mat(&g);
-
 		if all(g == g0)
 			break;
 	}
 
-	// | takes 2 microseconds to print.
-	// - takes 3 microseconds to print.
-	// F takes 5 microseconds to print.
-	// 7 takes 7 microseconds to print.
-	// L takes 11 microseconds to print.
-	// J takes 13 microseconds to print.
+	// Checksum
 	for y in [0: ny]
 	for x in [0: nx]
 	{
