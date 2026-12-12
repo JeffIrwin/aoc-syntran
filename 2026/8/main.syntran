@@ -1,6 +1,5 @@
 
 use ../../utils::*;
-//use ../../dict_i64_2026 as dict_i64;
 
 //==============================================================================
 
@@ -13,13 +12,10 @@ fn part1(args: &const Args): str
 	const pass_beg = parse_i32(split_(readln(f), " ")[2]) - 1;
 	const pass_len = parse_i32(split_(readln(f), " ")[2]);
 	const pass_end = pass_beg + pass_len;
-	println("seed     = ", seed);
-	println("pass_beg = ", pass_beg);
-	println("pass_len = ", pass_len);
+	//println("seed     = ", seed);
+	//println("pass_beg = ", pass_beg);
+	//println("pass_len = ", pass_len);
 	close(f);
-
-	let map_from  = [-1; pass_end];  // index map array for debugging
-	let map_from2 = [-1; pass_end];
 
 	let s = repeat(" ", pass_end);  // allocate once at final full size
 	let ns = len(seed);
@@ -29,76 +25,17 @@ fn part1(args: &const Args): str
 	while true
 	{
 		k += 1;
-
-		// String length at each step is the initial length `ns0` plus a
-		// triangular number
-		println("k, ns = ", [i64(k), ns, ns0 + k * (k-1) / 2]);
-		//println("s = ", s[0:ns]);
-
 		for i in [2*k - 2: -1: k - 2]
 		{
 			if ns >= pass_end
 				break;
 			s[ns] = s[i];
-			map_from[ns] = i;
 			ns += 1;
 		}
 		if ns >= pass_end
 			break;
 	}
-	println("s = ", s);
-
-	// Work out map_from2 without brute iteration. This is the basis for an
-	// efficient part 2 solution
-	for ii in [0'i64: pass_end]
-	{
-		if ii < ns0
-			continue;  // within initial seed, there is nothing it's mapped from
-		let from = 0'i64;
-
-		// At which step `istep` will the character at index `ii` be set?
-		//
-		// This while loop is still a bit brutish but could be optimized with a
-		// search by doubling followed by bisection
-		let istep = 0'i64;
-		while ns0 + istep * (istep+1) / 2 <= ii
-		//while ns0 + istep * (istep-1) / 2 <= ii
-			istep += 1;
-
-		//const k0 = ns0 + istep * (istep+1) / 2;
-		const k0 = ns0 + istep * (istep-1) / 2;
-		//from = 2 * istep - k0 + ii - 2;
-		//from = 2 * istep - (ii - k0);
-		from = 2 * (istep - 1) - (ii - k0);
-
-		println("ii * = ", [ii, k0, istep, from]);
-
-		map_from2[ii] = from;
-	}
-	println("map_from  = ", map_from);
-	println("map_from2 = ", map_from2);
-
-	let ans2 = repeat(" ", pass_len);
-	println("ans2  = """, ans2, """");
-	for ii in [i64(pass_beg): pass_end]
-	{
-		const ia = ii - pass_beg;
-		const from = get_from(ii, ns0);
-		const ic = get_from_iter(ii, ns0);
-		const c = seed[ic];
-
-		println("ii * = ", [ii, from, ic]);
-
-		ans2[ia] = c;
-	}
-	println("ans2  = """, ans2, """");
-
-	println("map diff norm = ", sum(abs(map_from - map_from2)));
-	if not all(map_from == map_from2)
-	{
-		println(ERROR_STR + "bad map calculation");
-		exit(1);
-	}
+	//println("s = ", s);
 
 	sum_ = s[pass_beg: pass_end];
 	println("part 1 = ", sum_);
@@ -136,53 +73,31 @@ fn get_from(ii: i64, ns0: i64): i64
 	// search by doubling followed by bisection
 	let istep = 0'i64;
 	while ns0 + istep * (istep+1) / 2 <= ii
-	//while ns0 + istep * (istep-1) / 2 <= ii
 		istep += 1;
 
-	//const k0 = ns0 + istep * (istep+1) / 2;
 	const k0 = ns0 + istep * (istep-1) / 2;  // character at index `k0` is the first one set at this step
-	//from = 2 * istep - k0 + ii - 2;
-	//from = 2 * istep - (ii - k0);
-	const from = 2 * (istep - 1) - (ii - k0);
-
-	return from;
+	return 2 * (istep - 1) - (ii - k0);
 }
 
 fn part2(args: &const Args): str
 {
-	let sum_ = "";
-
 	let f = open(args.input_filename, "r");
 	const seed = split_(readln(f), " ")[1];
 	const pass_beg = parse_i32(split_(readln(f), " ")[2]) - 1;
 	const pass_len = parse_i32(split_(readln(f), " ")[2]);
 	const pass_end = pass_beg + pass_len;
-	println("seed     = ", seed);
-	println("pass_beg = ", pass_beg);
-	println("pass_len = ", pass_len);
 	close(f);
 
 	let nadd = 100_000_000_000_000;
-	println("nadd = ", nadd);
 
 	const ns0 = len(seed);
-	let ans2 = repeat(" ", pass_len);
-	println("ans2  = """, ans2, """");
+	let sum_ = repeat(" ", pass_len);
 	for ii in [i64(pass_beg): pass_end]
 	{
-		//println("ii = ", ii);
 		const ia = ii - pass_beg;
-		//const from = get_from(ii + nadd, ns0);
 		const ic = get_from_iter(ii + nadd, ns0);
-		const c = seed[ic];
-
-		//println("ii * = ", [ii + nadd, ic]);
-		//println();
-
-		ans2[ia] = c;
+		sum_[ia] = seed[ic];
 	}
-	println("ans2  = """, ans2, """");
-	sum_ = ans2;
 
 	println("part 2 = ", sum_);
 	return str(sum_);
