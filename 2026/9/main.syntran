@@ -418,10 +418,10 @@ fn main(): str
 	if (args.do_p1) p1 = part1(&args);
 	if (args.do_p2) p2 = part2(&args);
 
-	const expect1 = "REPLACE_ME_P1";
-	const expect2 = "REPLACE_ME_P2";
-	const expect1_test = "REPLACE_ME_P1_TEST";
-	const expect2_test = "REPLACE_ME_P2_TEST";
+	const expect1 = "8071106047";
+	const expect2 = "8727748322";
+	const expect1_test = "1853455";
+	const expect2_test = "2663193";
 	check_aoc_results(args, p1, p2, expect1, expect2, expect1_test, expect2_test);
 
 	println(GREEN + "Ending AOC syntran main" + RESET);
