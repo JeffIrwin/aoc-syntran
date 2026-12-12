@@ -15,18 +15,8 @@ fn deduce(g: &[str; :,:])
 	{
 		if (g[x,y] != ".") continue;
 
-		// Small local 3x3 grid of tiles around our current [x,y] position,
-		// padded with "#" out of global bounds
-		let g3 = ["#"; 3, 3];
-		for yn in [max(y-1, 0): min(y+2, ny)]
-		for xn in [max(x-1, 0): min(x+2, nx)]
-			g3[xn-x+1, yn-y+1] = g[xn, yn];
-
-		// Up/down/left/right neighbors
-		const u = g3[1,0];
-		const d = g3[1,2];
-		const l = g3[0,1];
-		const r = g3[2,1];
+		const udlr = get_neighbors(g, x, y);
+		const u = udlr[0]; const d = udlr[1]; const l = udlr[2]; const r = udlr[3];
 
 		// Which directions are we blocked in?
 		const blk_u = any(u == ["#", "-", "L", "J"]);
@@ -222,25 +212,16 @@ fn dfs(g: &const [str; :,:], ig: &[i32; :,:], x: i32, y: i32, id: i32)
 	if (y >= ny) return;
 	ig[x,y] = id;
 
-	let g3 = ["#"; 3, 3];
-	for yn in [max(y-1, 0): min(y+2, ny)]
-	for xn in [max(x-1, 0): min(x+2, nx)]
-		g3[xn-x+1, yn-y+1] = g[xn, yn];
-
-	// Up/down/left/right neighbors
-	const u = g3[1,0];
-	const d = g3[1,2];
-	const l = g3[0,1];
-	const r = g3[2,1];
+	const udlr = get_neighbors(g, x, y);
+	const u = udlr[0]; const d = udlr[1]; const l = udlr[2]; const r = udlr[3];
 
 	const con_l = any(l == ["-", "F", "L"]);
 	const con_d = any(d == ["|", "L", "J"]);
 	const con_u = any(u == ["|", "F", "7"]);
 	const con_r = any(r == ["-", "7", "J"]);
 
-	// Current char
-	const c = g[x,y];
-	switch c {
+	// Claude suggested making this iterative with a stack instead of recursive?
+	switch g[x,y] {
 		case "-" {
 			if (con_l) dfs(&g, &ig, x-1, y, id); else ig[x,y] = -abs(ig[x,y]);
 			if (con_r) dfs(&g, &ig, x+1, y, id); else ig[x,y] = -abs(ig[x,y]);
@@ -269,6 +250,21 @@ fn dfs(g: &const [str; :,:], ig: &[i32; :,:], x: i32, y: i32, id: i32)
 	return;
 }
 
+fn get_neighbors(g: &const [str; :,:], x: i32, y: i32): str
+{
+	const nx = i32(size(g,0));
+	const ny = i32(size(g,1));
+	let u = "#";
+	let d = "#";
+	let l = "#";
+	let r = "#";
+	if (y > 0)    u = g[x, y-1];
+	if (x > 0)    l = g[x-1, y];
+	if (y < ny-1) d = g[x, y+1];
+	if (x < nx-1) r = g[x+1, y];
+	return u + d + l + r;
+}
+
 fn has_dead_end(g: &const [str; :,:], ig: &const [i32; :,:]): bool
 {
 	const nx = i32(size(g,0));
@@ -278,14 +274,8 @@ fn has_dead_end(g: &const [str; :,:], ig: &const [i32; :,:]): bool
 	{
 		if ig[x,y] >= 0
 			continue;
-		let u = "#";
-		let d = "#";
-		let l = "#";
-		let r = "#";
-		if (y > 0)    u = g[x, y-1];
-		if (x > 0)    l = g[x-1, y];
-		if (y < ny-1) d = g[x, y+1];
-		if (x < nx-1) r = g[x+1, y];
+		const udlr = get_neighbors(g, x, y);
+		const u = udlr[0]; const d = udlr[1]; const l = udlr[2]; const r = udlr[3];
 
 		// Any end-of-line (negative ig) must have an unfilled neighbor,
 		// otherwise it's a dead end
@@ -325,85 +315,22 @@ fn has_closed_mini_loop(g: &const [str; :,:], ig: &const [i32; :,:]): bool
 let y0 = -1;
 fn solve(g: &[str; :,:], x: i32, y: i32): bool
 {
-	//println("x, y = ", [x, y]);
-	if y > y0
-	{
-		y0 = y;
-		println("y = ", y);
-	}
-
 	// Recursive backtracking solver for today's "lazy/loopy river" problem,
 	// starting at position [x,y] in grid `g`
+
+	//if y > y0
+	//{
+	//	y0 = y;
+	//	println("y = ", y);
+	//}
+
 	const nx = i32(size(g,0));
 	const ny = i32(size(g,1));
-	if g[x,y] == "."
+
+	while g[x,y] != "."
 	{
-		let u = "#";
-		let d = "#";
-		let l = "#";
-		let r = "#";
-		if (y > 0)    u = g[x, y-1];
-		if (x > 0)    l = g[x-1, y];
-		if (y < ny-1) d = g[x, y+1];
-		if (x < nx-1) r = g[x+1, y];
-
-		const blk_u = any(u == ["#", "-", "L", "J"]);
-		const blk_d = any(d == ["#", "-", "F", "7"]);
-		const blk_l = any(l == ["#", "|", "7", "J"]);
-		const blk_r = any(r == ["#", "|", "F", "L"]);
-
-		// Fill in current position
-		for tc in TRACE_CHARS
-		{
-			// Basic pruning to skip blocked `tc` chars
-			switch tc
-			{
-				case "|" when blk_u or blk_d
-					continue;
-				case "-" when blk_l or blk_r
-					continue;
-				case "L" when blk_u or blk_r
-					continue;
-				case "F" when blk_d or blk_r
-					continue;
-				case "7" when blk_d or blk_l
-					continue;
-				case "J" when blk_u or blk_l
-					continue;
-			}
-
-			g[x,y] = tc;
-
-			// Check loops. must not have any closed mini loops
-			const ig = get_components(&g);
-			if has_closed_mini_loop(&g, &ig)
-			{
-				//return false;
-				continue;
-			}
-
-			if has_dead_end(&g, &ig)
-				continue;
-
-			//********
-
-			// Do a deduce_iter() here, to reduce search space. First
-			// backup a copy of g
-			const g0 = g;
-			deduce_iter(&g);
-
-			if solve(&g, x, y)
-				return true;
-
-			// Restore from copy (before next inner loop iter)
-			g = g0;
-		}
-		return false;
-		//return true;
-	}
-	else  // != "."
-	{
-		// Advance to next position
+		// Advance to next position. Do this iteratively instead of using
+		// recursion to avoid fn call stack churn
 		if x < nx-1
 		{
 			x += 1;  // this row
@@ -426,11 +353,54 @@ fn solve(g: &[str; :,:], x: i32, y: i32): bool
 
 			return true;
 		}
-
-		return solve(&g, x, y);
-		//return true;
 	}
-	return false; // unreachable
+
+	const udlr = get_neighbors(g, x, y);
+	const u = udlr[0]; const d = udlr[1]; const l = udlr[2]; const r = udlr[3];
+
+	const blk_u = any(u == ["#", "-", "L", "J"]);
+	const blk_d = any(d == ["#", "-", "F", "7"]);
+	const blk_l = any(l == ["#", "|", "7", "J"]);
+	const blk_r = any(r == ["#", "|", "F", "L"]);
+
+	// Fill in current position
+	for tc in TRACE_CHARS
+	{
+		// Basic pruning to skip blocked `tc` chars
+		switch tc
+		{
+			case "|" when blk_u or blk_d continue;
+			case "-" when blk_l or blk_r continue;
+			case "L" when blk_u or blk_r continue;
+			case "F" when blk_d or blk_r continue;
+			case "7" when blk_d or blk_l continue;
+			case "J" when blk_u or blk_l continue;
+		}
+
+		g[x,y] = tc;
+
+		// Check loops. must not have any closed mini loops
+		const ig = get_components(&g);
+		if has_closed_mini_loop(&g, &ig)
+			continue;
+		if has_dead_end(&g, &ig)
+			continue;
+
+		//********
+
+		// Do a deduce_iter() here, to reduce search space. First
+		// backup a copy of g
+		const g0 = g;
+		deduce_iter(&g);
+		//deduce(&g);  // just as fast, strangely
+
+		if solve(&g, x, y)
+			return true;
+
+		// Restore from copy (before next inner loop iter)
+		g = g0;
+	}
+	return false;  // tried all chars without finding anything that works
 }
 
 //==============================================================================
