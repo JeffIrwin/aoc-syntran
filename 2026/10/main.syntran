@@ -171,16 +171,24 @@ fn solve2(g: &[str; :,:]): i64
 	//println("xr0    = ", xr0);
 
 	let q = minheap_vec_i32::new();
-	let dists = dict_i64::new();
+	//let dists = dict_i64::new();
 	let nstep = dict_i64::new();
-	let fs    = dict_i64::new();  // A* f() function: nstep + (heuristic) dist
+	//let fs    = dict_i64::new();  // A* f() function: nstep + (heuristic) dist
 	// Should heuristic be max dist from goal or summed dist?
-	dists.set(str(xr0), i64(dist0));
+	//
+	// TODO: idk if the A* heuristic helps at all. I was only missing the early
+	// break below, so maybe plain Dijkstra/BFS is just as good or even better
+	// without extra dictionary work
+	//dists.set(str(xr0), i64(dist0));
 	nstep.set(str(xr0), 0'i64);
-	dists.print("dists = ");
+	//dists.print("dists = ");
 	//q.push([[0], xr0]);
 	q.push([[dist0, 0, dist0], xr0]);
 	//println("q = ", q);
+
+	//const key = str(std::reshape(xshelter, [nr]));
+	const sr = std::reshape(xshelter, [nr]);
+	println("sr = ", sr);
 
 	while true
 	{
@@ -194,6 +202,12 @@ fn solve2(g: &[str; :,:]): i64
 		const d0 = u[2];
 		//const x0 = std::reshape(u[1:], [2, nrobot]);
 		const x0 = std::reshape(u[3:], [2, nrobot]);
+		if all(u[3:] == sr)
+		{
+			// This early break was the only thing i was missing :(
+			println("n0 goal = ", n0);
+			break;
+		}
 		//println("u = ", u);
 		//println("d0 = ", d0);
 		//println("x0 = ", x0);
@@ -226,14 +240,14 @@ fn solve2(g: &[str; :,:]): i64
 			const key = str(xrr);
 			//const alt = dists.get(key);
 			const nalt = nstep.get(key);
-			const falt = fs.get(key);
+			//const falt = fs.get(key);
 			//println("alt = ", alt);
 			//if alt < 0 or dist < alt
 			if nalt < 0 or n0+1 < nalt
 			//if falt < 0 or n0 + 1 + dist < falt
 			{
 				// Unseen state or better than previously seen distance
-				dists.set(key, i64(dist));
+				//dists.set(key, i64(dist));
 				nstep.set(key, n0 + 1'i64);
 				//q.push([[dist, n0 + 1], xrr]);
 				//q.push([[n0 + 1], xrr]);
@@ -245,10 +259,10 @@ fn solve2(g: &[str; :,:]): i64
 
 	// Get the "goal" distance
 	const key = str(std::reshape(xshelter, [nr]));
-	const dval = dists.get(key);
+	//const dval = dists.get(key);
 	const nval = nstep.get(key);
 	println("key  = ", key);
-	println("dval = ", dval);
+	//println("dval = ", dval);
 	println("nval = ", nval);
 	return nval;
 	//return dists.get(key);
@@ -350,7 +364,7 @@ fn main(): str
 	if (args.do_p2) p2 = part2(&args);
 
 	const expect1 = "34637611008";
-	const expect2 = "REPLACE_ME_P2";
+	const expect2 = "635796000";
 	const expect1_test = "48384";
 	const expect2_test = "11424";
 	check_aoc_results(args, p1, p2, expect1, expect2, expect1_test, expect2_test);
