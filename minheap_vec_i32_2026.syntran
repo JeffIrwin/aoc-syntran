@@ -31,6 +31,11 @@ struct minheap_vec_i32
 	cap: i64,
 	vals: [i32; :,:],
 
+	fn is_empty(): bool
+	{
+		return len <= 0;
+	}
+
 	fn push(val: [i32; :])
 	{
 		let nval = size(val, 0);
@@ -83,7 +88,7 @@ struct minheap_vec_i32
 		}
 		return;
 	}
-	
+
 	fn pop(): [i32; :]
 	{
 		if len <= 0
