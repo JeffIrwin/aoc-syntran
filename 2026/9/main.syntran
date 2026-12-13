@@ -156,6 +156,17 @@ fn part1(args: &const Args): str
 
 fn part2(args: &const Args): str
 {
+	// At 8 s jit runtime it seems like there is room for improvement
+	//
+	// Maybe it would be faster to walk the loop chain (from any arbitrary
+	// filled-in trace starting point) instead of walking the grid in reading
+	// order. Then there are 3 choices at each point: straight, turn right, or
+	// turn left
+	//
+	// Perhaps not any fewer choices than grid walk after pruning, but it would
+	// also eliminate the need for has_closed_mini_loop() and has_dead_end(), as
+	// walking a single chain would guarantee a single loop
+
 	let sum_ = 0'i64;
 
 	let cg = read_char_mat(args.input_filename);
