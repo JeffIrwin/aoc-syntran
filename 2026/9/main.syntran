@@ -20,7 +20,7 @@ const IL    = 2;
 const I7    = 3;
 const IF    = 4;
 const IJ    = 5;
-const IPIPE = 6;  // can't think of unambiguous one-char variable names
+const IPIPE = 6;
 const IDASH = 7;
 const IDOT  = 8;
 
@@ -73,7 +73,6 @@ fn deduce(g: &[i32; :,:])
 		if (blk_u and blk_d) g[x,y] = IDASH;
 
 		//println("x, y = ", [x, y]);
-		//println("g3 = ", g3);
 		//println();
 	}
 }
@@ -179,7 +178,7 @@ fn part2(args: &const Args): str
 		if all(g == g0)
 			break;
 	}
-	println("Stage 1 grid:");
+	//println("Stage 1 grid:");
 	//print_char_mat(&g);
 
 	// Stage 2: recursive backtracking. Compare my sudoku solver, github link
@@ -187,7 +186,7 @@ fn part2(args: &const Args): str
 	let is_solved = solve(&g, 0, 0);
 	//const dummy = get_components(&g);
 
-	println("Stage 2 grid:");
+	//println("Stage 2 grid:");
 	//print_char_mat(&g);
 	if not is_solved
 	{
@@ -215,6 +214,7 @@ fn part2(args: &const Args): str
 	return str(sum_);
 }
 
+// Actually ints but name is vestigial
 const TRACE_CHARS = [
 	IPIPE,
 	IDASH,
@@ -244,7 +244,6 @@ fn get_components(g: &const [i32; :,:]): [i32; :,:]
 			continue;  // already marked
 		if g[x,y] == IH or g[x,y] == IDOT
 			continue;  // stay at 0
-		//dfs_stack(&g, &ig, x, y, id);
 		dfs(&g, &ig, x, y, id);
 		id += 1;
 	}
@@ -255,70 +254,10 @@ fn get_components(g: &const [i32; :,:]): [i32; :,:]
 	return ig;
 }
 
-fn dfs_stack(g: &const [i32; :,:], ig: &[i32; :,:], x0: i32, y0: i32, id: i32)
-{
-	// Stack implementation (non-recursive)
-	const nx = i32(size(g,0));
-	const ny = i32(size(g,1));
-	let s = stack_vec_i32::new();
-	s.push([x0, y0]);
-	while true
-	{
-		if s.is_empty()
-			break;
-		const xy = s.pop();
-		const x = xy[0];
-		const y = xy[1];
-
-		if (ig[x,y] != 0) continue;  // already seen
-		if (x < 0) continue;
-		if (y < 0) continue;
-		if (x >= nx) continue;
-		if (y >= ny) continue;
-		ig[x,y] = id;
-
-		const udlr = get_neighbors(g, x, y);
-		const u = udlr[0]; const d = udlr[1]; const l = udlr[2]; const r = udlr[3];
-
-		const con_l = any(l == [IDASH, IF, IL]);
-		const con_d = any(d == [IPIPE, IL, IJ]);
-		const con_u = any(u == [IPIPE, IF, I7]);
-		const con_r = any(r == [IDASH, I7, IJ]);
-
-		switch g[x,y] {
-			case IDASH {
-				//if (con_l) dfs(&g, &ig, x-1, y, id); else ig[x,y] = -abs(ig[x,y]);
-				if (con_l) s.push([x-1, y]); else ig[x,y] = -abs(ig[x,y]);
-				if (con_r) s.push([x+1, y]); else ig[x,y] = -abs(ig[x,y]);
-			}
-			case IPIPE {
-				if (con_u) s.push([x, y-1]); else ig[x,y] = -abs(ig[x,y]);
-				if (con_d) s.push([x, y+1]); else ig[x,y] = -abs(ig[x,y]);
-			}
-			case IF {
-				if (con_r) s.push([x+1, y]); else ig[x,y] = -abs(ig[x,y]);
-				if (con_d) s.push([x, y+1]); else ig[x,y] = -abs(ig[x,y]);
-			}
-			case I7 {
-				if (con_l) s.push([x-1, y]); else ig[x,y] = -abs(ig[x,y]);
-				if (con_d) s.push([x, y+1]); else ig[x,y] = -abs(ig[x,y]);
-			}
-			case IL {
-				if (con_r) s.push([x+1, y]); else ig[x,y] = -abs(ig[x,y]);
-				if (con_u) s.push([x, y-1]); else ig[x,y] = -abs(ig[x,y]);
-			}
-			case IJ {
-				if (con_l) s.push([x-1, y]); else ig[x,y] = -abs(ig[x,y]);
-				if (con_u) s.push([x, y-1]); else ig[x,y] = -abs(ig[x,y]);
-			}
-		}
-	}
-	return;
-}
-
 fn dfs(g: &const [i32; :,:], ig: &[i32; :,:], x: i32, y: i32, id: i32)
 {
-	// Recursive implementation
+	// Recursive implementation. Iterative stack version was slower -- maybe 2d
+	// vector allocations?
 
 	//println("x, y, id = ", [x, y, id]);
 	if (ig[x,y] != 0) return;  // already seen
@@ -367,7 +306,6 @@ fn dfs(g: &const [i32; :,:], ig: &[i32; :,:], x: i32, y: i32, id: i32)
 	return;
 }
 
-//fn get_neighbors(g: &const [i32; :,:], x: i32, y: i32): str
 fn get_neighbors(g: &const [i32; :,:], x: i32, y: i32): [i32; :]
 {
 	const nx = i32(size(g,0));
@@ -380,7 +318,6 @@ fn get_neighbors(g: &const [i32; :,:], x: i32, y: i32): [i32; :]
 	if (x > 0)    l = g[x-1, y];
 	if (y < ny-1) d = g[x, y+1];
 	if (x < nx-1) r = g[x+1, y];
-	//return u + d + l + r;
 	return [u, d, l, r];
 }
 
@@ -431,21 +368,13 @@ fn has_closed_mini_loop(g: &const [i32; :,:], ig: &const [i32; :,:]): bool
 	return false;
 }
 
-let y0 = -1;
 fn solve(g: &[i32; :,:], x: i32, y: i32): bool
 {
 	// Recursive backtracking solver for today's "lazy/loopy river" problem,
 	// starting at position [x,y] in grid `g`
 
-	//if y > y0
-	//{
-	//	y0 = y;
-	//	println("y = ", y);
-	//}
-
 	const nx = i32(size(g,0));
 	const ny = i32(size(g,1));
-
 	while g[x,y] != IDOT
 	{
 		// Advance to next position. Do this iteratively instead of using
