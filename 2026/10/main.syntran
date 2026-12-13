@@ -66,7 +66,6 @@ fn part2(args: &const Args): str
 
 		sum_ *= solve2(&g);
 		il_beg = il_end + 1;
-		//break; // TODO: expect 21 for first test region
 	}
 	println("part 2 = ", sum_);
 	return str(sum_);
@@ -149,14 +148,22 @@ fn solve2(g: &[str; :,:]): i64
 	}
 	//println("gdists = ", gdists);
 
-	// Now the real search. Do Dijkstra's algorithm moving all robots in
-	// parallel, pushing a minheap with summed distance to goals over each robot
+	// Currently I'm not using gdists at all for Dijkstra, but it doesn't scale.
+	// Maybe I can use it with A*
 
-	// Initial summed distance -- the part 1 sum
+	//****************
+
+	// Now the real search. Do Dijkstra's algorithm moving all robots in
+	// parallel, pushing a minheap with a distance metric
+
+	// Initial distance norm -- related to part 1
 	let dist0 = 0;
 	for i in [0: nrobot]
-		dist0 += gdists[xrobot[0,i], xrobot[1,i]];
-	//println("dist0 = ", dist0);
+	{
+		//dist0 += gdists[xrobot[0,i], xrobot[1,i]];
+		dist0 = max(dist0, gdists[xrobot[0,i], xrobot[1,i]]);
+	}
+	println("dist0 = ", dist0);
 
 	const nr = 2 * nrobot;  // reshaped robot position array size
 	const xr0 = std::reshape(xrobot, [nr]);
@@ -164,12 +171,15 @@ fn solve2(g: &[str; :,:]): i64
 	//println("xr0    = ", xr0);
 
 	let q = minheap_vec_i32::new();
-	//let dists = dict_i64::new();
+	let dists = dict_i64::new();
 	let nstep = dict_i64::new();
-	//dists.set(str(xr0), i64(dist0));
+	let fs    = dict_i64::new();  // A* f() function: nstep + (heuristic) dist
+	// Should heuristic be max dist from goal or summed dist?
+	dists.set(str(xr0), i64(dist0));
 	nstep.set(str(xr0), 0'i64);
-	//dists.print("dists = ");
-	q.push([[0], xr0]);
+	dists.print("dists = ");
+	//q.push([[0], xr0]);
+	q.push([[dist0, 0, dist0], xr0]);
 	//println("q = ", q);
 
 	while true
@@ -179,9 +189,11 @@ fn solve2(g: &[str; :,:]): i64
 		const u = q.pop();
 		//const d0 = u[0];
 		//const n0 = u[1];
-		const n0 = u[0];
-		const d0 = u[1];
-		const x0 = std::reshape(u[1:], [2, nrobot]);
+		const f0 = u[0];
+		const n0 = u[1];
+		const d0 = u[2];
+		//const x0 = std::reshape(u[1:], [2, nrobot]);
+		const x0 = std::reshape(u[3:], [2, nrobot]);
 		//println("u = ", u);
 		//println("d0 = ", d0);
 		//println("x0 = ", x0);
@@ -204,36 +216,42 @@ fn solve2(g: &[str; :,:]): i64
 			//println("xr = ", xr);
 			const xrr = std::reshape(xr, [nr]);
 
-			//let dist = 0;
-			//for i in [0: nrobot]  // sum distances
-			//	dist += gdists[xr[0,i], xr[1,i]];
+			let dist = 0;
+			for i in [0: nrobot]  // sum distances
+			{
+				//dist += gdists[xr[0,i], xr[1,i]];
+				dist = max(dist, gdists[xr[0,i], xr[1,i]]);
+			}
 
 			const key = str(xrr);
 			//const alt = dists.get(key);
 			const nalt = nstep.get(key);
+			const falt = fs.get(key);
 			//println("alt = ", alt);
 			//if alt < 0 or dist < alt
 			if nalt < 0 or n0+1 < nalt
+			//if falt < 0 or n0 + 1 + dist < falt
 			{
 				// Unseen state or better than previously seen distance
-				//dists.set(key, i64(dist));
+				dists.set(key, i64(dist));
 				nstep.set(key, n0 + 1'i64);
 				//q.push([[dist, n0 + 1], xrr]);
-				q.push([[n0 + 1], xrr]);
+				//q.push([[n0 + 1], xrr]);
+				//q.push([[n0 + 1, dist], xrr]);
+				q.push([[n0 + 1 + dist, n0 + 1, dist], xrr]);
 			}
 		}
 	}
 
 	// Get the "goal" distance
 	const key = str(std::reshape(xshelter, [nr]));
-	//const dval = dists.get(key);
+	const dval = dists.get(key);
 	const nval = nstep.get(key);
-	//println("key  = ", key);
-	//println("dval = ", dval);
+	println("key  = ", key);
+	println("dval = ", dval);
 	println("nval = ", nval);
 	return nval;
 	//return dists.get(key);
-	//return 0'i64;
 }
 
 fn solve1(g: &[str; :,:]): i64
@@ -334,7 +352,7 @@ fn main(): str
 	const expect1 = "34637611008";
 	const expect2 = "REPLACE_ME_P2";
 	const expect1_test = "48384";
-	const expect2_test = "REPLACE_ME_P2_TEST";
+	const expect2_test = "11424";
 	check_aoc_results(args, p1, p2, expect1, expect2, expect1_test, expect2_test);
 
 	println(GREEN + "Ending AOC syntran main" + RESET);
