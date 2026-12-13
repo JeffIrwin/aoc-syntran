@@ -5,7 +5,26 @@ use ../../stack_vec_i32 as stack_vec_i32;
 
 //==============================================================================
 
-fn deduce(g: &[str; :,:])
+const CH    = "#";
+const CL    = "L";
+const C7    = "7";
+const CF    = "F";
+const CJ    = "J";
+const CPIPE = "|";  // can't think of unambiguous one-char variable names
+const CDASH = "-";
+const CDOT  = ".";
+
+// Int-encoded versions of char literals
+const IH    = 1;
+const IL    = 2;
+const I7    = 3;
+const IF    = 4;
+const IJ    = 5;
+const IPIPE = 6;  // can't think of unambiguous one-char variable names
+const IDASH = 7;
+const IDOT  = 8;
+
+fn deduce(g: &[i32; :,:])
 {
 	// Make a single pass over the grid and deduce any traces that we can, based
 	// only on immediate local neighbors
@@ -14,44 +33,44 @@ fn deduce(g: &[str; :,:])
 	for y in [0: ny]
 	for x in [0: nx]
 	{
-		if (g[x,y] != ".") continue;
+		if (g[x,y] != IDOT) continue;
 
 		const udlr = get_neighbors(g, x, y);
 		const u = udlr[0]; const d = udlr[1]; const l = udlr[2]; const r = udlr[3];
 
 		// Which directions are we blocked in?
-		const blk_u = any(u == ["#", "-", "L", "J"]);
-		const blk_d = any(d == ["#", "-", "F", "7"]);
-		const blk_l = any(l == ["#", "|", "7", "J"]);
-		const blk_r = any(r == ["#", "|", "F", "L"]);
+		const blk_u = any(u == [IH, IDASH, IL, IJ]);
+		const blk_d = any(d == [IH, IDASH, IF, I7]);
+		const blk_l = any(l == [IH, IPIPE, I7, IJ]);
+		const blk_r = any(r == [IH, IPIPE, IF, IL]);
 
 		// Which directions are we connected in?
-		const con_l = any(l == ["-", "F", "L"]);
-		const con_d = any(d == ["|", "L", "J"]);
-		const con_u = any(u == ["|", "F", "7"]);
-		const con_r = any(r == ["-", "7", "J"]);
+		const con_l = any(l == [IDASH, IF, IL]);
+		const con_d = any(d == [IPIPE, IL, IJ]);
+		const con_u = any(u == [IPIPE, IF, I7]);
+		const con_r = any(r == [IDASH, I7, IJ]);
 
 		//****************
 
 		// Fill in blocked corners
-		if (blk_u and blk_l) g[x,y] = "F";
-		if (blk_u and blk_r) g[x,y] = "7";
-		if (blk_d and blk_l) g[x,y] = "L";
-		if (blk_d and blk_r) g[x,y] = "J";
+		if (blk_u and blk_l) g[x,y] = IF;
+		if (blk_u and blk_r) g[x,y] = I7;
+		if (blk_d and blk_l) g[x,y] = IL;
+		if (blk_d and blk_r) g[x,y] = IJ;
 
 		// Horizontal/vertical connections
-		if (con_l and con_r) g[x,y] = "-";
-		if (con_u and con_d) g[x,y] = "|";
+		if (con_l and con_r) g[x,y] = IDASH;
+		if (con_u and con_d) g[x,y] = IPIPE;
 
 		// Corner connections
-		if (con_l and con_u) g[x,y] = "J";
-		if (con_l and con_d) g[x,y] = "7";
-		if (con_r and con_u) g[x,y] = "L";
-		if (con_r and con_d) g[x,y] = "F";
+		if (con_l and con_u) g[x,y] = IJ;
+		if (con_l and con_d) g[x,y] = I7;
+		if (con_r and con_u) g[x,y] = IL;
+		if (con_r and con_d) g[x,y] = IF;
 
 		// Blocked left and right must be a pipe
-		if (blk_l and blk_r) g[x,y] = "|";
-		if (blk_u and blk_d) g[x,y] = "-";
+		if (blk_l and blk_r) g[x,y] = IPIPE;
+		if (blk_u and blk_d) g[x,y] = IDASH;
 
 		//println("x, y = ", [x, y]);
 		//println("g3 = ", g3);
@@ -59,7 +78,7 @@ fn deduce(g: &[str; :,:])
 	}
 }
 
-fn deduce_iter(g: &[str; :,:])
+fn deduce_iter(g: &[i32; :,:])
 {
 	// Multi-pass iterative deducer
 	while true
@@ -73,18 +92,48 @@ fn deduce_iter(g: &[str; :,:])
 	}
 }
 
+fn transcode_grid(cg: &const [str; :,:]): [i32; :,:]
+{
+	// Transcode chars (strs) as their int counterparts
+	let g = [-1; size(cg,0), size(cg,1)];
+	for y in [0: size(cg,1)]
+	for x in [0: size(cg,0)]
+		switch cg[x,y]
+		{
+			case CH
+				g[x,y] = IH;
+			case CL
+				g[x,y] = IL;
+			case C7
+				g[x,y] = I7;
+			case CF
+				g[x,y] = IF;
+			case CJ
+				g[x,y] = IJ;
+			case CPIPE
+				g[x,y] = IPIPE;
+			case CDASH
+				g[x,y] = IDASH;
+			case CDOT
+				g[x,y] = IDOT;
+		}
+	return g;
+}
+
 fn part1(args: &const Args): str
 {
 	let sum_ = 0'i64;
 
-	let g = read_char_mat(args.input_filename);
-	print_char_mat(&g);
-	const nx = i32(size(g,0));
-	const ny = i32(size(g,1));
+	let cg = read_char_mat(args.input_filename);
+	print_char_mat(&cg);
+	const nx = i32(size(cg,0));
+	const ny = i32(size(cg,1));
 	println("nx, ny = ", [nx, ny]);
 
+	let g = transcode_grid(&cg);
+
 	deduce_iter(&g);
-	print_char_mat(&g);
+	print_char_mat(&cg);
 
 	// Checksum
 	for y in [0: ny]
@@ -92,12 +141,12 @@ fn part1(args: &const Args): str
 	{
 		let base = 0;
 		const c = g[x,y];
-		if (c == "|") base = 2;
-		if (c == "-") base = 3;
-		if (c == "F") base = 5;
-		if (c == "7") base = 7;
-		if (c == "L") base = 11;
-		if (c == "J") base = 13;
+		if (c == IPIPE) base = 2;
+		if (c == IDASH) base = 3;
+		if (c == IF) base = 5;
+		if (c == I7) base = 7;
+		if (c == IL) base = 11;
+		if (c == IJ) base = 13;
 
 		sum_ += base * (y + 1000 * x + 1);  // this extra +1 almost fucked me :/
 	}
@@ -110,12 +159,14 @@ fn part2(args: &const Args): str
 {
 	let sum_ = 0'i64;
 
-	let g = read_char_mat(args.input_filename);
+	let cg = read_char_mat(args.input_filename);
 	println("Initial grid:");
-	print_char_mat(&g);
-	const nx = i32(size(g,0));
-	const ny = i32(size(g,1));
+	print_char_mat(&cg);
+	const nx = i32(size(cg,0));
+	const ny = i32(size(cg,1));
 	println("nx, ny = ", [nx, ny]);
+
+	let g = transcode_grid(cg);
 
 	// Stage 1: solve the trivial bits like part 1 first to reduce the search
 	// space of the recursive backtracking stage
@@ -129,7 +180,7 @@ fn part2(args: &const Args): str
 			break;
 	}
 	println("Stage 1 grid:");
-	print_char_mat(&g);
+	//print_char_mat(&g);
 
 	// Stage 2: recursive backtracking. Compare my sudoku solver, github link
 	// tbd
@@ -137,7 +188,7 @@ fn part2(args: &const Args): str
 	//const dummy = get_components(&g);
 
 	println("Stage 2 grid:");
-	print_char_mat(&g);
+	//print_char_mat(&g);
 	if not is_solved
 	{
 		println(ERROR_STR + "cannot solve trace loop problem");
@@ -150,12 +201,12 @@ fn part2(args: &const Args): str
 	{
 		let base = 0;
 		const c = g[x,y];
-		if (c == "|") base = 2;
-		if (c == "-") base = 3;
-		if (c == "F") base = 5;
-		if (c == "7") base = 7;
-		if (c == "L") base = 11;
-		if (c == "J") base = 13;
+		if (c == IPIPE) base = 2;
+		if (c == IDASH) base = 3;
+		if (c == IF) base = 5;
+		if (c == I7) base = 7;
+		if (c == IL) base = 11;
+		if (c == IJ) base = 13;
 
 		sum_ += base * (y + 1000 * x + 1);  // this extra +1 almost fucked me :/
 	}
@@ -165,15 +216,15 @@ fn part2(args: &const Args): str
 }
 
 const TRACE_CHARS = [
-	"|",
-	"-",
-	"F",
-	"7",
-	"L",
-	"J",
+	IPIPE,
+	IDASH,
+	IF,
+	I7,
+	IL,
+	IJ,
 ];
 
-fn get_components(g: &const [str; :,:]): [i32; :,:]
+fn get_components(g: &const [i32; :,:]): [i32; :,:]
 {
 	// Makes an int grid with 1 (not 0) on the first component (not necessarily
 	// a loop), 2 on the second, ...
@@ -191,7 +242,7 @@ fn get_components(g: &const [str; :,:]): [i32; :,:]
 	{
 		if ig[x,y] != 0
 			continue;  // already marked
-		if g[x,y] == "#" or g[x,y] == "."
+		if g[x,y] == IH or g[x,y] == IDOT
 			continue;  // stay at 0
 		//dfs_stack(&g, &ig, x, y, id);
 		dfs(&g, &ig, x, y, id);
@@ -204,7 +255,7 @@ fn get_components(g: &const [str; :,:]): [i32; :,:]
 	return ig;
 }
 
-fn dfs_stack(g: &const [str; :,:], ig: &[i32; :,:], x0: i32, y0: i32, id: i32)
+fn dfs_stack(g: &const [i32; :,:], ig: &[i32; :,:], x0: i32, y0: i32, id: i32)
 {
 	// Stack implementation (non-recursive)
 	const nx = i32(size(g,0));
@@ -229,86 +280,43 @@ fn dfs_stack(g: &const [str; :,:], ig: &[i32; :,:], x0: i32, y0: i32, id: i32)
 		const udlr = get_neighbors(g, x, y);
 		const u = udlr[0]; const d = udlr[1]; const l = udlr[2]; const r = udlr[3];
 
-		const con_l = any(l == ["-", "F", "L"]);
-		const con_d = any(d == ["|", "L", "J"]);
-		const con_u = any(u == ["|", "F", "7"]);
-		const con_r = any(r == ["-", "7", "J"]);
+		const con_l = any(l == [IDASH, IF, IL]);
+		const con_d = any(d == [IPIPE, IL, IJ]);
+		const con_u = any(u == [IPIPE, IF, I7]);
+		const con_r = any(r == [IDASH, I7, IJ]);
 
 		switch g[x,y] {
-			case "-" {
+			case IDASH {
 				//if (con_l) dfs(&g, &ig, x-1, y, id); else ig[x,y] = -abs(ig[x,y]);
 				if (con_l) s.push([x-1, y]); else ig[x,y] = -abs(ig[x,y]);
 				if (con_r) s.push([x+1, y]); else ig[x,y] = -abs(ig[x,y]);
 			}
-			case "|" {
+			case IPIPE {
 				if (con_u) s.push([x, y-1]); else ig[x,y] = -abs(ig[x,y]);
 				if (con_d) s.push([x, y+1]); else ig[x,y] = -abs(ig[x,y]);
 			}
-			case "F" {
+			case IF {
 				if (con_r) s.push([x+1, y]); else ig[x,y] = -abs(ig[x,y]);
 				if (con_d) s.push([x, y+1]); else ig[x,y] = -abs(ig[x,y]);
 			}
-			case "7" {
+			case I7 {
 				if (con_l) s.push([x-1, y]); else ig[x,y] = -abs(ig[x,y]);
 				if (con_d) s.push([x, y+1]); else ig[x,y] = -abs(ig[x,y]);
 			}
-			case "L" {
+			case IL {
 				if (con_r) s.push([x+1, y]); else ig[x,y] = -abs(ig[x,y]);
 				if (con_u) s.push([x, y-1]); else ig[x,y] = -abs(ig[x,y]);
 			}
-			case "J" {
+			case IJ {
 				if (con_l) s.push([x-1, y]); else ig[x,y] = -abs(ig[x,y]);
 				if (con_u) s.push([x, y-1]); else ig[x,y] = -abs(ig[x,y]);
 			}
 		}
 	}
-
-	////println("x, y, id = ", [x, y, id]);
-	//if (ig[x,y] != 0) return;  // already seen
-	//if (x < 0) return;
-	//if (y < 0) return;
-	//if (x >= nx) return;
-	//if (y >= ny) return;
-	//ig[x,y] = id;
-
-	//const udlr = get_neighbors(g, x, y);
-	//const u = udlr[0]; const d = udlr[1]; const l = udlr[2]; const r = udlr[3];
-
-	//const con_l = any(l == ["-", "F", "L"]);
-	//const con_d = any(d == ["|", "L", "J"]);
-	//const con_u = any(u == ["|", "F", "7"]);
-	//const con_r = any(r == ["-", "7", "J"]);
-
-	//switch g[x,y] {
-	//	case "-" {
-	//		if (con_l) dfs(&g, &ig, x-1, y, id); else ig[x,y] = -abs(ig[x,y]);
-	//		if (con_r) dfs(&g, &ig, x+1, y, id); else ig[x,y] = -abs(ig[x,y]);
-	//	}
-	//	case "|" {
-	//		if (con_u) dfs(&g, &ig, x, y-1, id); else ig[x,y] = -abs(ig[x,y]);
-	//		if (con_d) dfs(&g, &ig, x, y+1, id); else ig[x,y] = -abs(ig[x,y]);
-	//	}
-	//	case "F" {
-	//		if (con_r) dfs(&g, &ig, x+1, y, id); else ig[x,y] = -abs(ig[x,y]);
-	//		if (con_d) dfs(&g, &ig, x, y+1, id); else ig[x,y] = -abs(ig[x,y]);
-	//	}
-	//	case "7" {
-	//		if (con_l) dfs(&g, &ig, x-1, y, id); else ig[x,y] = -abs(ig[x,y]);
-	//		if (con_d) dfs(&g, &ig, x, y+1, id); else ig[x,y] = -abs(ig[x,y]);
-	//	}
-	//	case "L" {
-	//		if (con_r) dfs(&g, &ig, x+1, y, id); else ig[x,y] = -abs(ig[x,y]);
-	//		if (con_u) dfs(&g, &ig, x, y-1, id); else ig[x,y] = -abs(ig[x,y]);
-	//	}
-	//	case "J" {
-	//		if (con_l) dfs(&g, &ig, x-1, y, id); else ig[x,y] = -abs(ig[x,y]);
-	//		if (con_u) dfs(&g, &ig, x, y-1, id); else ig[x,y] = -abs(ig[x,y]);
-	//	}
-	//}
 	return;
 }
 
-fn dfs(g: &const [str; :,:], ig: &[i32; :,:], x: i32, y: i32, id: i32)
+fn dfs(g: &const [i32; :,:], ig: &[i32; :,:], x: i32, y: i32, id: i32)
 {
 	// Recursive implementation
 
@@ -325,34 +333,33 @@ fn dfs(g: &const [str; :,:], ig: &[i32; :,:], x: i32, y: i32, id: i32)
 	const udlr = get_neighbors(g, x, y);
 	const u = udlr[0]; const d = udlr[1]; const l = udlr[2]; const r = udlr[3];
 
-	const con_l = any(l == ["-", "F", "L"]);
-	const con_d = any(d == ["|", "L", "J"]);
-	const con_u = any(u == ["|", "F", "7"]);
-	const con_r = any(r == ["-", "7", "J"]);
+	const con_l = any(l == [IDASH, IF, IL]);
+	const con_d = any(d == [IPIPE, IL, IJ]);
+	const con_u = any(u == [IPIPE, IF, I7]);
+	const con_r = any(r == [IDASH, I7, IJ]);
 
-	// TODO: Claude suggested making this iterative with a stack instead of recursive?
 	switch g[x,y] {
-		case "-" {
+		case IDASH {
 			if (con_l) dfs(&g, &ig, x-1, y, id); else ig[x,y] = -abs(ig[x,y]);
 			if (con_r) dfs(&g, &ig, x+1, y, id); else ig[x,y] = -abs(ig[x,y]);
 		}
-		case "|" {
+		case IPIPE {
 			if (con_u) dfs(&g, &ig, x, y-1, id); else ig[x,y] = -abs(ig[x,y]);
 			if (con_d) dfs(&g, &ig, x, y+1, id); else ig[x,y] = -abs(ig[x,y]);
 		}
-		case "F" {
+		case IF {
 			if (con_r) dfs(&g, &ig, x+1, y, id); else ig[x,y] = -abs(ig[x,y]);
 			if (con_d) dfs(&g, &ig, x, y+1, id); else ig[x,y] = -abs(ig[x,y]);
 		}
-		case "7" {
+		case I7 {
 			if (con_l) dfs(&g, &ig, x-1, y, id); else ig[x,y] = -abs(ig[x,y]);
 			if (con_d) dfs(&g, &ig, x, y+1, id); else ig[x,y] = -abs(ig[x,y]);
 		}
-		case "L" {
+		case IL {
 			if (con_r) dfs(&g, &ig, x+1, y, id); else ig[x,y] = -abs(ig[x,y]);
 			if (con_u) dfs(&g, &ig, x, y-1, id); else ig[x,y] = -abs(ig[x,y]);
 		}
-		case "J" {
+		case IJ {
 			if (con_l) dfs(&g, &ig, x-1, y, id); else ig[x,y] = -abs(ig[x,y]);
 			if (con_u) dfs(&g, &ig, x, y-1, id); else ig[x,y] = -abs(ig[x,y]);
 		}
@@ -360,22 +367,24 @@ fn dfs(g: &const [str; :,:], ig: &[i32; :,:], x: i32, y: i32, id: i32)
 	return;
 }
 
-fn get_neighbors(g: &const [str; :,:], x: i32, y: i32): str
+//fn get_neighbors(g: &const [i32; :,:], x: i32, y: i32): str
+fn get_neighbors(g: &const [i32; :,:], x: i32, y: i32): [i32; :]
 {
 	const nx = i32(size(g,0));
 	const ny = i32(size(g,1));
-	let u = "#";
-	let d = "#";
-	let l = "#";
-	let r = "#";
+	let u = IH;
+	let d = IH;
+	let l = IH;
+	let r = IH;
 	if (y > 0)    u = g[x, y-1];
 	if (x > 0)    l = g[x-1, y];
 	if (y < ny-1) d = g[x, y+1];
 	if (x < nx-1) r = g[x+1, y];
-	return u + d + l + r;
+	//return u + d + l + r;
+	return [u, d, l, r];
 }
 
-fn has_dead_end(g: &const [str; :,:], ig: &const [i32; :,:]): bool
+fn has_dead_end(g: &const [i32; :,:], ig: &const [i32; :,:]): bool
 {
 	const nx = i32(size(g,0));
 	const ny = i32(size(g,1));
@@ -389,13 +398,13 @@ fn has_dead_end(g: &const [str; :,:], ig: &const [i32; :,:]): bool
 
 		// Any end-of-line (negative ig) must have an unfilled neighbor,
 		// otherwise it's a dead end
-		if not any([u, d, l, r] == ".")
+		if not any([u, d, l, r] == IDOT)
 			return true;
 	}
 	return false;
 }
 
-fn has_closed_mini_loop(g: &const [str; :,:], ig: &const [i32; :,:]): bool
+fn has_closed_mini_loop(g: &const [i32; :,:], ig: &const [i32; :,:]): bool
 {
 	// Is there a closed mini loop that doesn't fill the whole board?
 	const nloop = maxval(ig);
@@ -414,7 +423,7 @@ fn has_closed_mini_loop(g: &const [str; :,:], ig: &const [i32; :,:]): bool
 		{
 			if not fills_grid
 				break;
-			fills_grid = fills_grid and g[x,y] != "." and ig[x,y] == il;
+			fills_grid = fills_grid and g[x,y] != IDOT and ig[x,y] == il;
 		}
 		if not fills_grid
 			return true;
@@ -423,7 +432,7 @@ fn has_closed_mini_loop(g: &const [str; :,:], ig: &const [i32; :,:]): bool
 }
 
 let y0 = -1;
-fn solve(g: &[str; :,:], x: i32, y: i32): bool
+fn solve(g: &[i32; :,:], x: i32, y: i32): bool
 {
 	// Recursive backtracking solver for today's "lazy/loopy river" problem,
 	// starting at position [x,y] in grid `g`
@@ -437,7 +446,7 @@ fn solve(g: &[str; :,:], x: i32, y: i32): bool
 	const nx = i32(size(g,0));
 	const ny = i32(size(g,1));
 
-	while g[x,y] != "."
+	while g[x,y] != IDOT
 	{
 		// Advance to next position. Do this iteratively instead of using
 		// recursion to avoid fn call stack churn
@@ -468,10 +477,10 @@ fn solve(g: &[str; :,:], x: i32, y: i32): bool
 	const udlr = get_neighbors(g, x, y);
 	const u = udlr[0]; const d = udlr[1]; const l = udlr[2]; const r = udlr[3];
 
-	const blk_u = any(u == ["#", "-", "L", "J"]);
-	const blk_d = any(d == ["#", "-", "F", "7"]);
-	const blk_l = any(l == ["#", "|", "7", "J"]);
-	const blk_r = any(r == ["#", "|", "F", "L"]);
+	const blk_u = any(u == [IH, IDASH, IL, IJ]);
+	const blk_d = any(d == [IH, IDASH, IF, I7]);
+	const blk_l = any(l == [IH, IPIPE, I7, IJ]);
+	const blk_r = any(r == [IH, IPIPE, IF, IL]);
 
 	// Fill in current position
 	for tc in TRACE_CHARS
@@ -479,27 +488,27 @@ fn solve(g: &[str; :,:], x: i32, y: i32): bool
 		// Basic pruning to skip blocked `tc` chars
 		switch tc
 		{
-			case "|" when blk_u or blk_d continue;
-			case "-" when blk_l or blk_r continue;
-			case "L" when blk_u or blk_r continue;
-			case "F" when blk_d or blk_r continue;
-			case "7" when blk_d or blk_l continue;
-			case "J" when blk_u or blk_l continue;
+			case IPIPE when blk_u or blk_d continue;
+			case IDASH when blk_l or blk_r continue;
+			case IL when blk_u or blk_r continue;
+			case IF when blk_d or blk_r continue;
+			case I7 when blk_d or blk_l continue;
+			case IJ when blk_u or blk_l continue;
 		}
 
 		// Also prune if current char blocks a neighbor. Above we have only
 		// pruned the opposite case -- if a neighbor blocks the current char
-		if any(u == ["|", "F", "7"])
-			if any(tc == ["-", "F", "7"])
+		if any(u == [IPIPE, IF, I7])
+			if any(tc == [IDASH, IF, I7])
 				continue;
-		if any(d == ["|", "J", "L"])
-			if any(tc == ["-", "J", "L"])
+		if any(d == [IPIPE, IJ, IL])
+			if any(tc == [IDASH, IJ, IL])
 				continue;
-		if any(l == ["-", "F", "L"])
-			if any(tc == ["|", "F", "L"])
+		if any(l == [IDASH, IF, IL])
+			if any(tc == [IPIPE, IF, IL])
 				continue;
-		if any(r == ["-", "J", "7"])
-			if any(tc == ["|", "J", "7"])
+		if any(r == [IDASH, IJ, I7])
+			if any(tc == [IPIPE, IJ, I7])
 				continue;
 
 		g[x,y] = tc;
