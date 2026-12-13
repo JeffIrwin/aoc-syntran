@@ -7,6 +7,11 @@ struct Stack_vec_i32
 	vec_len: i32, // size of a single pushed/popped vector value
 	is_init : bool, // vec size is set on first push
 
+	const fn is_empty(): bool
+	{
+		return len == 0;
+	}
+
 	fn push(val: &const [i32; :])
 	{
 		if is_init

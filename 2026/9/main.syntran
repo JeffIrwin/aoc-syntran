@@ -1,6 +1,7 @@
 
 use ../../utils::*;
 //use ../../dict_i64_2026 as dict_i64;
+use ../../stack_vec_i32 as stack_vec_i32;
 
 //==============================================================================
 
@@ -133,7 +134,7 @@ fn part2(args: &const Args): str
 	// Stage 2: recursive backtracking. Compare my sudoku solver, github link
 	// tbd
 	let is_solved = solve(&g, 0, 0);
-	const dummy = get_components(&g);
+	//const dummy = get_components(&g);
 
 	println("Stage 2 grid:");
 	print_char_mat(&g);
@@ -192,16 +193,125 @@ fn get_components(g: &const [str; :,:]): [i32; :,:]
 			continue;  // already marked
 		if g[x,y] == "#" or g[x,y] == "."
 			continue;  // stay at 0
+		//dfs_stack(&g, &ig, x, y, id);
 		dfs(&g, &ig, x, y, id);
 		id += 1;
 	}
 
+	//print_char_mat(&g);
 	//println("ig = ", ig);
+	//exit(0);
 	return ig;
+}
+
+fn dfs_stack(g: &const [str; :,:], ig: &[i32; :,:], x0: i32, y0: i32, id: i32)
+{
+	// Stack implementation (non-recursive)
+	const nx = i32(size(g,0));
+	const ny = i32(size(g,1));
+	let s = stack_vec_i32::new();
+	s.push([x0, y0]);
+	while true
+	{
+		if s.is_empty()
+			break;
+		const xy = s.pop();
+		const x = xy[0];
+		const y = xy[1];
+
+		if (ig[x,y] != 0) continue;  // already seen
+		if (x < 0) continue;
+		if (y < 0) continue;
+		if (x >= nx) continue;
+		if (y >= ny) continue;
+		ig[x,y] = id;
+
+		const udlr = get_neighbors(g, x, y);
+		const u = udlr[0]; const d = udlr[1]; const l = udlr[2]; const r = udlr[3];
+
+		const con_l = any(l == ["-", "F", "L"]);
+		const con_d = any(d == ["|", "L", "J"]);
+		const con_u = any(u == ["|", "F", "7"]);
+		const con_r = any(r == ["-", "7", "J"]);
+
+		switch g[x,y] {
+			case "-" {
+				//if (con_l) dfs(&g, &ig, x-1, y, id); else ig[x,y] = -abs(ig[x,y]);
+				if (con_l) s.push([x-1, y]); else ig[x,y] = -abs(ig[x,y]);
+				if (con_r) s.push([x+1, y]); else ig[x,y] = -abs(ig[x,y]);
+			}
+			case "|" {
+				if (con_u) s.push([x, y-1]); else ig[x,y] = -abs(ig[x,y]);
+				if (con_d) s.push([x, y+1]); else ig[x,y] = -abs(ig[x,y]);
+			}
+			case "F" {
+				if (con_r) s.push([x+1, y]); else ig[x,y] = -abs(ig[x,y]);
+				if (con_d) s.push([x, y+1]); else ig[x,y] = -abs(ig[x,y]);
+			}
+			case "7" {
+				if (con_l) s.push([x-1, y]); else ig[x,y] = -abs(ig[x,y]);
+				if (con_d) s.push([x, y+1]); else ig[x,y] = -abs(ig[x,y]);
+			}
+			case "L" {
+				if (con_r) s.push([x+1, y]); else ig[x,y] = -abs(ig[x,y]);
+				if (con_u) s.push([x, y-1]); else ig[x,y] = -abs(ig[x,y]);
+			}
+			case "J" {
+				if (con_l) s.push([x-1, y]); else ig[x,y] = -abs(ig[x,y]);
+				if (con_u) s.push([x, y-1]); else ig[x,y] = -abs(ig[x,y]);
+			}
+		}
+	}
+
+	////println("x, y, id = ", [x, y, id]);
+	//if (ig[x,y] != 0) return;  // already seen
+	//if (x < 0) return;
+	//if (y < 0) return;
+	//if (x >= nx) return;
+	//if (y >= ny) return;
+	//ig[x,y] = id;
+
+	//const udlr = get_neighbors(g, x, y);
+	//const u = udlr[0]; const d = udlr[1]; const l = udlr[2]; const r = udlr[3];
+
+	//const con_l = any(l == ["-", "F", "L"]);
+	//const con_d = any(d == ["|", "L", "J"]);
+	//const con_u = any(u == ["|", "F", "7"]);
+	//const con_r = any(r == ["-", "7", "J"]);
+
+	//switch g[x,y] {
+	//	case "-" {
+	//		if (con_l) dfs(&g, &ig, x-1, y, id); else ig[x,y] = -abs(ig[x,y]);
+	//		if (con_r) dfs(&g, &ig, x+1, y, id); else ig[x,y] = -abs(ig[x,y]);
+	//	}
+	//	case "|" {
+	//		if (con_u) dfs(&g, &ig, x, y-1, id); else ig[x,y] = -abs(ig[x,y]);
+	//		if (con_d) dfs(&g, &ig, x, y+1, id); else ig[x,y] = -abs(ig[x,y]);
+	//	}
+	//	case "F" {
+	//		if (con_r) dfs(&g, &ig, x+1, y, id); else ig[x,y] = -abs(ig[x,y]);
+	//		if (con_d) dfs(&g, &ig, x, y+1, id); else ig[x,y] = -abs(ig[x,y]);
+	//	}
+	//	case "7" {
+	//		if (con_l) dfs(&g, &ig, x-1, y, id); else ig[x,y] = -abs(ig[x,y]);
+	//		if (con_d) dfs(&g, &ig, x, y+1, id); else ig[x,y] = -abs(ig[x,y]);
+	//	}
+	//	case "L" {
+	//		if (con_r) dfs(&g, &ig, x+1, y, id); else ig[x,y] = -abs(ig[x,y]);
+	//		if (con_u) dfs(&g, &ig, x, y-1, id); else ig[x,y] = -abs(ig[x,y]);
+	//	}
+	//	case "J" {
+	//		if (con_l) dfs(&g, &ig, x-1, y, id); else ig[x,y] = -abs(ig[x,y]);
+	//		if (con_u) dfs(&g, &ig, x, y-1, id); else ig[x,y] = -abs(ig[x,y]);
+	//	}
+	//}
+	return;
 }
 
 fn dfs(g: &const [str; :,:], ig: &[i32; :,:], x: i32, y: i32, id: i32)
 {
+	// Recursive implementation
+
 	//println("x, y, id = ", [x, y, id]);
 	if (ig[x,y] != 0) return;  // already seen
 	const nx = i32(size(g,0));
@@ -220,7 +330,7 @@ fn dfs(g: &const [str; :,:], ig: &[i32; :,:], x: i32, y: i32, id: i32)
 	const con_u = any(u == ["|", "F", "7"]);
 	const con_r = any(r == ["-", "7", "J"]);
 
-	// Claude suggested making this iterative with a stack instead of recursive?
+	// TODO: Claude suggested making this iterative with a stack instead of recursive?
 	switch g[x,y] {
 		case "-" {
 			if (con_l) dfs(&g, &ig, x-1, y, id); else ig[x,y] = -abs(ig[x,y]);
