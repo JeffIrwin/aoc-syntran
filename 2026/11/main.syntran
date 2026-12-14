@@ -1,6 +1,7 @@
 
 use ../../utils::*;
-//use ../../dict_i64_2026 as dict_i64;
+use ../../dict_i64_2026 as dict_i64;
+use ../../vec_i64 as vec_i64;
 
 //==============================================================================
 
@@ -16,8 +17,8 @@ fn part1(args: &const Args): str
 	let acc = 2026'i64;
 	for line in lines
 	{
-		println("line = ", line);
-		println("acc = ", acc);
+		//println("line = ", line);
+		//println("acc = ", acc);
 		const words = split_(line, " ");
 		const nw = size(words);
 		if nw >= 6
@@ -36,25 +37,203 @@ fn part1(args: &const Args): str
 			}
 		}
 		const op = words[3];
-		println("op = ", op);
+		//println("op = ", op);
 		if op == "+"
 		{
 			const val = parse_i64(words[4]);
-			println("+ val = ", val);
+			//println("+ val = ", val);
 			acc = acc + val;
 		}
 		else
 		{
 			const val = parse_i64(words[2]);
-			println("- val = ", val);
+			//println("- val = ", val);
 			acc = val - acc;
 		}
-		println();
+		//println();
 	}
 	sum_ = acc;
 
 	println("part 1 = ", sum_);
 	return str(sum_);
+}
+
+fn part2(args: &const Args): str
+{
+	let sum_ = 0'i64;
+
+	const lines = readlns_(args.input_filename);
+
+	let outputs = [2026'i64];
+
+	// Start from the last line and work backwards
+	let k = 0;
+	for line in lines[:-1:]
+	{
+		println("line = ", line);
+		//const ioutputs = outputs.get_vals();
+
+		const words = split_(line, " ");
+
+		println("calling get_inputs_vector()");
+		let vec = get_inputs_vector(words, outputs);
+		println("done get_inputs_vector()");
+
+		//println("setting dict hash set");
+		//outputs = dict_i64::new();
+		//for input in vec
+		//	outputs.set(str(input), input);
+		//println("len = ", outputs.len());
+
+		outputs = uniq64(vec);
+		//let copy = uniq64(outputs);
+		//outputs = copy;
+		//println("outputs = ", outputs);
+		println("size = ", size(outputs));
+		println();
+
+		k += 1;
+		//if (k == 1) break;
+	}
+	//sum_ = outputs.len();
+	sum_ = size(outputs);
+
+	println("part 2 = ", sum_);
+	return str(sum_);
+}
+
+fn get_inputs_vector(words: &const [str; :], outputs: [i64; :]): [i64; :]
+{
+	const nw = size(words);
+	const op = words[3];
+	if nw < 6
+	{
+		// Unconditional instruction
+		if op == "+"
+		{
+			const val = parse_i64(words[4]);
+			return [outputs - val];
+		}
+		else
+		{
+			const val = parse_i64(words[2]);
+			return [val - outputs];
+		}
+	}
+
+	let val2 = [0'i64; 0];
+	if op == "+"
+	{
+		const val = parse_i64(words[4]);
+		val2 = outputs - val;
+	}
+	else
+	{
+		const val = parse_i64(words[2]);
+		val2 = val - outputs;
+	}
+
+	const comp_op  = words[7];
+	const comp_val = parse_i64(words[8]);
+	let condition1 = [false; 0];
+	let condition2 = [false; 0];
+	if comp_op == "<"
+	{
+		condition1 = outputs < comp_val;
+		condition2 = val2    < comp_val;
+	}
+	else
+	{
+		condition1 = outputs > comp_val;
+		condition2 = val2    > comp_val;
+	}
+
+	//let vec = vec_i64::new();
+	let vec = [0'i64; 2 * size(outputs)];
+	let nv = 0;
+	for i in [0: size(outputs)]
+	{
+		if not condition1[i]
+		{
+			if condition2[i]
+			{
+				vec[nv] = outputs[i]; nv += 1;
+				vec[nv] = val2[i]; nv += 1;
+				//vec.push(outputs[i]);
+				//vec.push(val2[i]);
+			}
+			else
+			{
+				//vec.push(outputs[i]);
+				vec[nv] = outputs[i]; nv += 1;
+			}
+			continue;
+		}
+		if condition2[i]
+		{
+			vec[nv] = val2[i]; nv += 1;
+		}
+	}
+	//return vec.data[0: vec.len];
+	return vec[0: nv];
+}
+
+fn get_inputs_scalar(words: &const [str; :], output: i64): [i64; :]
+{
+	const nw = size(words);
+	const op = words[3];
+	if nw < 6
+	{
+		// Unconditional instruction
+		if op == "+"
+		{
+			const val = parse_i64(words[4]);
+			return [output - val];
+		}
+		else
+		{
+			const val = parse_i64(words[2]);
+			return [val - output];
+		}
+	}
+
+	let val2 = 0'i64;
+	if op == "+"
+	{
+		const val = parse_i64(words[4]);
+		val2 = output - val;
+	}
+	else
+	{
+		const val = parse_i64(words[2]);
+		//val2 = output - val;
+		val2 = val - output;
+	}
+
+	const comp_op  = words[7];
+	const comp_val = parse_i64(words[8]);
+	let condition1 = false;
+	let condition2 = false;
+	if comp_op == "<"
+	{
+		condition1 = output < comp_val;
+		condition2 = val2   < comp_val;
+	}
+	else
+	{
+		condition1 = output > comp_val;
+		condition2 = val2   > comp_val;
+	}
+	if not condition1
+	{
+		if condition2
+			return [output, val2];
+		else
+			return [output];
+	}
+	if condition2
+		return [val2];
+	return [0'i64; 0];
 }
 
 //==============================================================================
@@ -70,12 +249,12 @@ fn main(): str
 	let p1 = ""; let p2 = "";
 
 	if (args.do_p1) p1 = part1(&args);
-	//if (args.do_p2) p2 = part2(&args);
+	if (args.do_p2) p2 = part2(&args);
 
 	const expect1 = "7647170";
 	const expect2 = "REPLACE_ME_P2";
 	const expect1_test = "3545";
-	const expect2_test = "REPLACE_ME_P2_TEST";
+	const expect2_test = "40";
 	check_aoc_results(args, p1, p2, expect1, expect2, expect1_test, expect2_test);
 
 	println(GREEN + "Ending AOC syntran main" + RESET);

@@ -26,6 +26,11 @@ acc = 2385 (no-op) OR
 acc = 4769 - 2385
 acc = 2384 (passes acc < 2385 conditition)
 
+(3):
+input [2384, 2385]
+acc = acc + -1 if acc < 2384
+
+
 (...):
 Each unconditional step backtracks to one unique value.
 Each conditional step either splits or does not. Given multiple inputs from the

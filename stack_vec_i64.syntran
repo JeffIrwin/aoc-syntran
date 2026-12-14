@@ -9,7 +9,6 @@ struct Stack_vec_i64
 
 	const fn is_empty(): bool
 	{
-		// TODO: port to i32 stack and other containers
 		return len == 0;
 	}
 

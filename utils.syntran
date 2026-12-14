@@ -1597,6 +1597,32 @@ fn uniq(v_in: &const [i32; :]): [i32; :]
 	return ut;
 }
 
+fn uniq64(v_in: &const [i64; :]): [i64; :]
+{
+	let v = v_in;
+	sort_inplace_i64(&v);
+	let u = v;
+
+	u[0] = v[0];
+	let nu = 1;
+	for i in [1: size(v, 0)]
+	{
+		if v[i] != v[i - 1]
+		{
+			u[nu] = v[i];
+			nu += 1;
+		}
+	}
+	//println("u = ", u);
+
+	// Trim
+	let ut = [-1'i64; nu];
+	for i in [0: nu]
+		ut[i] = u[i];
+
+	return ut;
+}
+
 //==============================================================================
 
 fn in_bounds(lo: &const [i32; :], x: &const [i32; :], hi: &const [i32; :]): bool
