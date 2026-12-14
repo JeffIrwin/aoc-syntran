@@ -58,11 +58,100 @@ fn part1(args: &const Args): str
 	return str(sum_);
 }
 
+fn unit_tests()
+{
+	println("Starting 2026/11 unit_tests()");
+
+	// Copied from the test solution
+	const scalars = [412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438, 441,
+	442, 447, 448, 449, 450, 455, 456, 459, 460, 463, 464, 469, 470, 471, 472,
+	477, 478, 481, 486, 489, 490, 495, 496, 497, 498, 503, 504, 507];
+
+	// Construct singleton ranges from the scalars
+	let ranges1 = [-1'i64; 2, size(scalars)];
+	ranges1[0,:] = scalars;
+	ranges1[1,:] = scalars + 1;
+	println("ranges1 = ", ranges1);
+
+	let ranges2 = merge_ranges(&ranges1);
+	println("ranges2 = ", ranges2);
+
+	let sum_ = 0'i64;
+	sum_ = sum(ranges2[1,:] - ranges2[0,:]);
+	println("sum_ = ", sum_);
+
+	if sum_ != size(scalars)
+	{
+		println(ERROR_STR + "bad range measure in 2026/11 unit test");
+		exit(1);
+	}
+}
+
+fn merge_ranges(ri: &[i64; :,:]): [i64; :,:]
+{
+	// Sort and consolidate overlapping consecutive ranges
+
+	// Sort by lower bound
+	const idx = sort_index_i64(ri[0,:]);
+	println("idx = ", idx);
+	ri = ri[:, idx];
+	println("ri = ", ri);
+
+	let ro = ri;  // over-allocate -- copy input range to output range
+
+	let i = 0;
+	let nr = 0;  // number of merged output ranges
+	while true
+	{
+		let i0 = i;
+		i += 1;
+		while true
+		{
+			if i >= size(ri,1)
+				break;
+			if ri[0, i] > ri[1, i-1]
+				break;
+			i += 1;
+		}
+		println("i0, i = ", [i0, i]);
+		ro[:,nr] = [ri[0,i0], ri[1,i-1]];
+		nr += 1;
+
+		if i >= size(ri,1)
+			break;
+
+		//if (nr == 3) break;
+		//break;
+	}
+	ro = ro[:, 0: nr];  // trim
+	//exit(0);
+
+	return ro;
+}
+
 fn part2(args: &const Args): str
 {
 	let sum_ = 0'i64;
+	unit_tests();
 
 	const lines = readlns_(args.input_filename);
+
+	// TODO: this does not scale beyond the test input
+	//
+	// Sequential runs are common. Optimize for ranges
+	//
+	// The initial "output" instead of one number `2026` becomes the range
+	// [2026, 2027] (exclusive of the upper bound)
+	//
+	// First, adapt get_inputs_scalar (or the more complicated
+	// get_inputs_vector) to operate on ranges instead of scalars. A single
+	// output range can back propogate as zero to four input ranges depending on
+	// what is split or dropped
+	//
+	// Then, (this part is finished in fn merge_ranges()) after collecting all
+	// the inputs for one line of instructions, sort and merge unique ranges --
+	// first sort by the lower bound of each range, then merge consecutive
+	// overlapping ranges
 
 	let outputs = [2026'i64];
 
@@ -71,31 +160,18 @@ fn part2(args: &const Args): str
 	for line in lines[:-1:]
 	{
 		println("line = ", line);
-		//const ioutputs = outputs.get_vals();
 
 		const words = split_(line, " ");
 
-		println("calling get_inputs_vector()");
 		let vec = get_inputs_vector(words, outputs);
-		println("done get_inputs_vector()");
-
-		//println("setting dict hash set");
-		//outputs = dict_i64::new();
-		//for input in vec
-		//	outputs.set(str(input), input);
-		//println("len = ", outputs.len());
 
 		outputs = uniq64(vec);
-		//let copy = uniq64(outputs);
-		//outputs = copy;
-		//println("outputs = ", outputs);
 		println("size = ", size(outputs));
 		println();
 
 		k += 1;
 		//if (k == 1) break;
 	}
-	//sum_ = outputs.len();
 	sum_ = size(outputs);
 
 	println("part 2 = ", sum_);
@@ -148,7 +224,6 @@ fn get_inputs_vector(words: &const [str; :], outputs: [i64; :]): [i64; :]
 		condition2 = val2    > comp_val;
 	}
 
-	//let vec = vec_i64::new();
 	let vec = [0'i64; 2 * size(outputs)];
 	let nv = 0;
 	for i in [0: size(outputs)]
@@ -159,12 +234,9 @@ fn get_inputs_vector(words: &const [str; :], outputs: [i64; :]): [i64; :]
 			{
 				vec[nv] = outputs[i]; nv += 1;
 				vec[nv] = val2[i]; nv += 1;
-				//vec.push(outputs[i]);
-				//vec.push(val2[i]);
 			}
 			else
 			{
-				//vec.push(outputs[i]);
 				vec[nv] = outputs[i]; nv += 1;
 			}
 			continue;
@@ -174,7 +246,6 @@ fn get_inputs_vector(words: &const [str; :], outputs: [i64; :]): [i64; :]
 			vec[nv] = val2[i]; nv += 1;
 		}
 	}
-	//return vec.data[0: vec.len];
 	return vec[0: nv];
 }
 
@@ -206,7 +277,6 @@ fn get_inputs_scalar(words: &const [str; :], output: i64): [i64; :]
 	else
 	{
 		const val = parse_i64(words[2]);
-		//val2 = output - val;
 		val2 = val - output;
 	}
 
