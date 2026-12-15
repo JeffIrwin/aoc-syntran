@@ -10,15 +10,10 @@ fn part1(args: &const Args): str
 	let sum_ = 0'i64;
 
 	const lines = readlns_(args.input_filename);
-	//println("lines = ");
-	//for line in lines
-	//	println(line);
 
 	let acc = 2026'i64;
 	for line in lines
 	{
-		//println("line = ", line);
-		//println("acc = ", acc);
 		const words = split_(line, " ");
 		const nw = size(words);
 		if nw >= 6
@@ -37,20 +32,16 @@ fn part1(args: &const Args): str
 			}
 		}
 		const op = words[3];
-		//println("op = ", op);
 		if op == "+"
 		{
 			const val = parse_i64(words[4]);
-			//println("+ val = ", val);
 			acc = acc + val;
 		}
 		else
 		{
 			const val = parse_i64(words[2]);
-			//println("- val = ", val);
 			acc = val - acc;
 		}
-		//println();
 	}
 	sum_ = acc;
 
@@ -85,6 +76,7 @@ fn unit_tests()
 		println(ERROR_STR + "bad range measure in 2026/11 unit test");
 		exit(1);
 	}
+	//exit(0);
 }
 
 fn merge_ranges(ri: &[i64; :,:]): [i64; :,:]
@@ -93,16 +85,40 @@ fn merge_ranges(ri: &[i64; :,:]): [i64; :,:]
 
 	// Sort by lower bound
 	const idx = sort_index_i64(ri[0,:]);
-	println("idx = ", idx);
+	//println("idx = ", idx);
 	ri = ri[:, idx];
-	println("ri = ", ri);
+	//println("ri = ", ri);
+
+	// Filter out empty ranges here because something broke when I tried to get
+	// fancy
+	//
+	// I was getting the test input correct until I tried modifying the test and
+	// comparing my range solution to the brute-force solution. I changed the
+	// first line from:
+	//
+	//     acc = acc + 48 if acc < 460
+	//
+	// to:
+	//
+	//     acc = acc + -460 if acc < 460
+	//
+	let r2 = ri;
+	let n2 = 0;
+	for i in [0: size(ri,1)]
+		if ri[0,i] < ri[1,i]
+		{
+			r2[:,n2] = ri[:,i];
+			n2 += 1;
+		}
+	ri = r2[:, 0: n2];
 
 	let ro = ri;  // over-allocate -- copy input range to output range
-
 	let i = 0;
 	let nr = 0;  // number of merged output ranges
 	while true
 	{
+		if i >= size(ri,1)
+			break;
 		let i0 = i;
 		i += 1;
 		while true
@@ -113,26 +129,564 @@ fn merge_ranges(ri: &[i64; :,:]): [i64; :,:]
 				break;
 			i += 1;
 		}
-		println("i0, i = ", [i0, i]);
+		//println("i0, i = ", [i0, i]);
+		if ri[0,i0] >= ri[1,i-1]
+			continue;  // ignore empty ranges
+
 		ro[:,nr] = [ri[0,i0], ri[1,i-1]];
 		nr += 1;
-
-		if i >= size(ri,1)
-			break;
-
-		//if (nr == 3) break;
-		//break;
 	}
-	ro = ro[:, 0: nr];  // trim
+	return ro[:, 0: nr];  // trim
+}
+
+fn unit_test_lines()
+{
+	println("Starting 2026/11 unit_test_lines()");
+
+	//****************
+	// Unconditional addition
+
+	let line = "acc = acc + -359";
+	let scas = [2026'i64];
+	test_line(line, scas);
+
+	scas = [2025, 2026, 2027];
+	test_line(line, scas);
+
+	scas = [2025, 2026, 2027,    3325, 3326, 3327, 3328, 3329];
+	test_line(line, scas);
+
+	//****************
+	// Unconditional subtraction
+
+	line = "acc = 3937 - acc";
+	scas = [2026'i64];
+	test_line(line, scas);
+
+	scas = [2025, 2026, 2027];
+	test_line(line, scas);
+
+	scas = [2025, 2026, 2027,    3325, 3326, 3327, 3328, 3329];
+	test_line(line, scas);
+
+	//****************
+	// Conditional subtraction <
+
+	line = "acc = 4769 - acc if acc < 2385";
+	scas = [2379: 2387];
+	test_line(line, scas);
+
+	scas = [2380: 2387];
+	test_line(line, scas);
+
+	scas = [2381: 2387];
+	test_line(line, scas);
+
+	scas = [2381: 2388];
+	test_line(line, scas);
+
+	scas = [2381: 2389];
+	test_line(line, scas);
+
+	scas = [2370: 2380];
+	test_line(line, scas);
+
+	scas = [2390: 2399];
+	test_line(line, scas);
+
+	scas = [2384: 2399];
+	test_line(line, scas);
+
+	scas = [2385: 2399];
+	test_line(line, scas);
+
+	scas = [2386: 2399];
+	test_line(line, scas);
+
+	//--------
+
+	line = "acc = 3769 - acc if acc < 2385";
+	scas = [2379: 2387];
+	test_line(line, scas);
+
+	scas = [2380: 2387];
+	test_line(line, scas);
+
+	scas = [2381: 2387];
+	test_line(line, scas);
+
+	scas = [2381: 2388];
+	test_line(line, scas);
+
+	scas = [2381: 2389];
+	test_line(line, scas);
+
+	scas = [2370: 2380];
+	test_line(line, scas);
+
+	scas = [2390: 2399];
+	test_line(line, scas);
+
+	scas = [2384: 2399];
+	test_line(line, scas);
+
+	scas = [2385: 2399];
+	test_line(line, scas);
+
+	scas = [2386: 2399];
+	test_line(line, scas);
+
+	//****************
+	// Conditional subtraction >
+
+	line = "acc = 4773 - acc if acc > 2385";
+	scas = [2380: 2389];
+	test_line(line, scas);
+	scas = [2379: 2389];
+	test_line(line, scas);
+	scas = [2378: 2389];
+	test_line(line, scas);
+	scas = [2378: 2390];
+	test_line(line, scas);
+	scas = [2378: 2391];
+	test_line(line, scas);
+
+	scas = [2378: 2383];
+	test_line(line, scas);
+	scas = [2387: 2395];
+	test_line(line, scas);
+
+	//--------
+
+	line = "acc = 3773 - acc if acc > 2385";
+	scas = [2380: 2389];
+	test_line(line, scas);
+	scas = [2379: 2389];
+	test_line(line, scas);
+	scas = [2378: 2389];
+	test_line(line, scas);
+	scas = [2378: 2390];
+	test_line(line, scas);
+	scas = [2378: 2391];
+	test_line(line, scas);
+
+	scas = [2378: 2383];
+	test_line(line, scas);
+	scas = [2387: 2395];
+	test_line(line, scas);
+
+	//****************
+	// Conditional addition <
+
+	line = "acc = acc + 48 if acc < 460";
+	scas = [455: 465];
+	test_line(line, scas);
+	scas = [454: 465];
+	test_line(line, scas);
+	scas = [453: 465];
+	test_line(line, scas);
+	scas = [453: 466];
+	test_line(line, scas);
+	scas = [453: 467];
+	test_line(line, scas);
+
+	scas = [445: 455];
+	test_line(line, scas);
+	scas = [465: 475];
+	test_line(line, scas);
+
+	//--------
+
+	line = "acc = acc + 2 if acc < 460";
+	scas = [455: 465];
+	test_line(line, scas);
+	scas = [454: 465];
+	test_line(line, scas);
+	scas = [453: 465];
+	test_line(line, scas);
+	scas = [453: 466];
+	test_line(line, scas);
+	scas = [453: 467];
+	test_line(line, scas);
+
+	scas = [445: 455];
+	test_line(line, scas);
+	scas = [465: 475];
+	test_line(line, scas);
+
+	//--------
+
+	line = "acc = acc + -460 if acc < 460";
+	scas = [455: 465];
+	test_line(line, scas);
+	scas = [454: 465];
+	test_line(line, scas);
+	scas = [453: 465];
+	test_line(line, scas);
+	scas = [453: 466];
+	test_line(line, scas);
+	scas = [453: 467];
+	test_line(line, scas);
+
+	scas = [445: 455];
+	test_line(line, scas);
+	scas = [465: 475];
+	test_line(line, scas);
+
+	scas = [-100: 100];
+	test_line(line, scas);
+
+	println("******************");
+	println("JEFF WAS HERE");
 	//exit(0);
 
-	return ro;
+	//****************
+	// Conditional addition >
+
+	line = "acc = acc + -8 if acc > 1554";
+	scas = [1550: 1560];
+	test_line(line, scas);
+	scas = [1549: 1560];
+	test_line(line, scas);
+	scas = [1548: 1560];
+	test_line(line, scas);
+	scas = [1548: 1561];
+	test_line(line, scas);
+	scas = [1548: 1562];
+	test_line(line, scas);
+
+	scas = [1540: 1550];
+	test_line(line, scas);
+	scas = [1560: 1570];
+	test_line(line, scas);
+
+	//--------
+
+	line = "acc = acc + 1550 if acc > 1554";
+	scas = [1550: 1560];
+	test_line(line, scas);
+	scas = [1549: 1560];
+	test_line(line, scas);
+	scas = [1548: 1560];
+	test_line(line, scas);
+	scas = [1548: 1561];
+	test_line(line, scas);
+	scas = [1548: 1562];
+	test_line(line, scas);
+
+	scas = [1540: 1550];
+	test_line(line, scas);
+	scas = [1560: 1570];
+	test_line(line, scas);
+
+	println("JEFF WAS HERE");
+	//exit(0);
+}
+
+fn test_line(line: str, scas: [i64; :])
+{
+	// Unit test the back-propogation algorithm with the brute scalar method and
+	// also the range-based method. Verify that the results of both are the same
+	println("Testing line: ", line);
+	println("with scalars: ", scas);
+	println();
+
+	const words = split_(line, " ");
+	const nw = size(words);
+
+	// Get the inputs the brute scalar way
+	//let ins = [0'i64; 0];
+	let ins = [0'i64; 2 * size(scas)];
+	let nins = 0;
+	for sca in scas
+	{
+		const v = get_inputs_scalar(words, sca);
+		println("v = ", v);
+		//ins = [ins, v];  // re-grow every time
+		for i in v
+		{
+			ins[nins] = i;
+			nins += 1;
+		}
+	}
+	ins = ins[0: nins];  // trim
+	println("ins = ", ins);
+
+	// Convert scalar result to ranges
+	let ranges1 = [-1'i64; 2, size(ins)];
+	ranges1[0,:] = ins;
+	ranges1[1,:] = ins + 1;
+	ranges1 = merge_ranges(&ranges1);
+	println("ranges1 = ", ranges1);
+
+	//****************
+	// Get the inputs using the range-based method
+	println();
+	println("=================================");
+	println("starting range-based method");
+
+	// Convert scas to "output" ranges which will be propogated back to an input
+	let ro = [-1'i64; 2, size(scas)];
+	ro[0,:] = scas;
+	ro[1,:] = scas + 1;
+	ro = merge_ranges(&ro);
+	const nro = size(ro, 1);
+	println("nro = ", nro);
+	println("ro = ", ro);
+
+	// Over-allocate. Maybe 4x is sufficient?
+	let ri = [-1'i64; 2, 8 * nro];
+	let nri = 0;
+
+	for io in [0: nro]
+	{
+		const olo = ro[0,io];
+		const ohi = ro[1,io];
+		//println("olo, ohi = ", [olo, ohi]);
+
+		if nw < 6
+		{
+			// Unconditional instruction
+			const ilos = get_inputs_scalar(words, olo);
+			const ihis = get_inputs_scalar(words, ohi);
+			println("ilos = ", ilos);
+			println("ihis = ", ihis);
+
+			for i in [0: size(ilos)]
+			{
+				let ilo = ilos[i];
+				let ihi = ihis[i];
+				if ilo > ihi
+				{
+					// Adjust for off-by-one. Reflecting the range with a
+					// negative changes which ones are inclusive/exclusive
+					let tmp = ilo;
+					ilo = ihi + 1;
+					ihi = tmp + 1;
+				}
+				ri[:,nri] = [ilo, ihi];
+				nri += 1;
+			}
+			continue;
+		}
+
+		// Conditional instruction
+		const comp_op  = words[7];
+		const comp_val = parse_i64(words[8]);
+		const op = words[3];
+		let ilo = 999_999_999'i64;
+		let ihi = 999_999_999'i64;
+		if op == "+"
+		{
+			// acc = acc + -359
+			const val = parse_i64(words[4]);
+			ilo = olo - val;
+			ihi = ohi - val;
+		}
+		else
+		{
+			// acc = 3937 - acc
+			const val = parse_i64(words[2]);
+			ilo = val - ohi + 1;  // off-by-one
+			ihi = val - olo + 1;  // off-by-one
+		}
+		println("olo, ohi = ", [olo, ohi]);
+		println("ilo, ihi = ", [ilo, ihi]);
+
+		if comp_op == "<"
+		{
+			// Arrived at these formulas through trial and error to make unit
+			// tests pass :(
+			ri[:,nri] = [min(ilo, comp_val), min(ihi, comp_val)];  nri += 1;
+			ri[:,nri] = [max(olo, comp_val), max(ohi, comp_val)];  nri += 1;
+		}
+		else // ">"
+		{
+			ri[:,nri] = [min(olo, comp_val+1), min(ohi, comp_val+1)];  nri += 1;
+			ri[:,nri] = [max(ilo, comp_val+1), max(ihi, comp_val+1)];  nri += 1;
+		}
+	}
+	// Trim `ri` array
+	ri = ri[:, 0: nri];
+	println("ri = ", ri);
+
+	// Sort and merge, for fair comparison to ranges1
+	ri = merge_ranges(&ri);
+
+	println("ri = ", ri);
+
+	// Verify results
+	if not all(ranges1 == ri)
+	{
+		println(ERROR_STR + "bad range result");
+		exit(1);
+	}
 }
 
 fn part2(args: &const Args): str
 {
 	let sum_ = 0'i64;
 	unit_tests();
+	unit_test_lines();
+
+	const lines = readlns_(args.input_filename);
+
+	// The initial "output" instead of one number `2026` becomes the range
+	// [2026, 2027] (exclusive of the upper bound)
+	let outputs = [2026'i64, 2027'i64; 2, 1];
+
+	// For comparing test problem with "brute" solution. Not enabled on real
+	// input!
+	let outputsb = [2026'i64];
+
+	// Start from the last line and work backwards
+	let k = 0;
+	for line in lines[:-1:]
+	{
+		println("line = ", line);
+
+		const words = split_(line, " ");
+		const nw = size(words);
+		//let vec = get_inputs_vector(words, outputs);
+
+	// Convert scas to "output" ranges which will be propogated back to an input
+	let ro = outputs;
+	const nro = size(ro, 1);
+	println("nro = ", nro);
+	println("ro = ", ro);
+
+	// Over-allocate. Maybe 4x is sufficient?
+	let ri = [-1'i64; 2, 16 * nro];
+	let nri = 0;
+
+	for io in [0: nro]
+	{
+		const olo = ro[0,io];
+		const ohi = ro[1,io];
+		//println("olo, ohi = ", [olo, ohi]);
+
+		if nw < 6
+		{
+			// Unconditional instruction
+			const ilos = get_inputs_scalar(words, olo);
+			const ihis = get_inputs_scalar(words, ohi);
+			println("ilos = ", ilos);
+			println("ihis = ", ihis);
+
+			for i in [0: size(ilos)]
+			{
+				let ilo = ilos[i];
+				let ihi = ihis[i];
+				if ilo > ihi
+				{
+					// Adjust for off-by-one. Reflecting the range with a
+					// negative changes which ones are inclusive/exclusive
+					let tmp = ilo;
+					ilo = ihi + 1;
+					ihi = tmp + 1;
+				}
+				ri[:,nri] = [ilo, ihi];
+				nri += 1;
+			}
+			continue;
+		}
+
+		// Conditional instruction
+		const comp_op  = words[7];
+		const comp_val = parse_i64(words[8]);
+		const op = words[3];
+		let ilo = 999_999_999'i64;
+		let ihi = 999_999_999'i64;
+		if op == "+"
+		{
+			// acc = acc + -359
+			const val = parse_i64(words[4]);
+			ilo = olo - val;
+			ihi = ohi - val;
+		}
+		else
+		{
+			// acc = 3937 - acc
+			const val = parse_i64(words[2]);
+			ilo = val - ohi + 1;  // off-by-one
+			ihi = val - olo + 1;  // off-by-one
+		}
+		println("olo, ohi = ", [olo, ohi]);
+		println("ilo, ihi = ", [ilo, ihi]);
+
+		if comp_op == "<"
+		{
+			// Arrived at these formulas through trial and error to make unit
+			// tests pass :(
+			ri[:,nri] = [min(ilo, comp_val), min(ihi, comp_val)];  nri += 1;
+			ri[:,nri] = [max(olo, comp_val), max(ohi, comp_val)];  nri += 1;
+		}
+		else // ">"
+		{
+			ri[:,nri] = [min(olo, comp_val+1), min(ohi, comp_val+1)];  nri += 1;
+			ri[:,nri] = [max(ilo, comp_val+1), max(ihi, comp_val+1)];  nri += 1;
+		}
+	}
+	// Trim `ri` array
+	ri = ri[:, 0: nri];
+	println("ri = ", ri);
+
+	// Sort and merge, for fair comparison to ranges1
+	ri = merge_ranges(&ri);
+
+	println("ri = ", ri);
+
+		outputs = ri;
+		k += 1;
+		//if (k == 1) break;
+
+		if args.test
+		{
+			println("outputsb before = ", outputsb);
+			let vec = get_inputs_vector(words, outputsb);
+
+			outputsb = uniq64(vec);
+			println("outputsb after  = ", outputsb);
+			println("size = ", size(outputsb));
+			println();
+
+			let rb = [0'i64; 2, size(outputsb)];
+			rb[0,:] = outputsb;
+			rb[1,:] = outputsb + 1;
+			rb = merge_ranges(&rb);
+			println("rb = ", rb);
+			if not all(ri == rb)
+			{
+				println(ERROR_STR + "bad test solution step");
+				exit(1);
+			}
+		}
+	}
+	//sum_ = size(outputs);
+
+	println("size outputs = ", [size(outputs,0), size(outputs,1)]);
+	outputs = merge_ranges(&outputs);
+	//sum_ = sum(outputs[1,:] - outputs[0,:]);
+	sum_ = 0'i64;
+	for i in [0: size(outputs,1)]
+	{
+		const diff = outputs[1,i] - outputs[0,i];
+		if diff > 0
+			sum_ += diff;
+	}
+
+	// Tried 196493463880476 -- too low
+	//       196493463880476
+	//       210288458120528
+	println("part 2 = ", sum_);
+	return str(sum_);
+}
+
+fn part2_brute(args: &const Args): str
+{
+	let sum_ = 0'i64;
+	unit_tests();
+	unit_test_lines();
 
 	const lines = readlns_(args.input_filename);
 
@@ -322,7 +876,7 @@ fn main(): str
 	if (args.do_p2) p2 = part2(&args);
 
 	const expect1 = "7647170";
-	const expect2 = "REPLACE_ME_P2";
+	const expect2 = "210288458120528";
 	const expect1_test = "3545";
 	const expect2_test = "40";
 	check_aoc_results(args, p1, p2, expect1, expect2, expect1_test, expect2_test);
