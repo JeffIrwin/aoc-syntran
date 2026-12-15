@@ -31,14 +31,10 @@ fn part1(args: &const Args): str
 		// do
 		const line_join = cat_strs(lines[il_beg: il_end] + NEWLINE_);
 		let g = str_to_char_mat(line_join, NEWLINE_);
-
-		//println("line_join = ");
-		//println(line_join);
-		print_char_mat(&g);
+		//print_char_mat(&g);
 
 		sum_ *= solve1(&g);
 		il_beg = il_end + 1;
-		//break;
 	}
 	println("part 1 = ", sum_);
 	return str(sum_);
@@ -62,7 +58,7 @@ fn part2(args: &const Args): str
 		}
 		const line_join = cat_strs(lines[il_beg: il_end] + NEWLINE_);
 		let g = str_to_char_mat(line_join, NEWLINE_);
-		print_char_mat(&g);
+		//print_char_mat(&g);
 
 		sum_ *= solve2(&g);
 		il_beg = il_end + 1;
@@ -153,63 +149,59 @@ fn solve2(g: &[str; :,:]): i64
 
 	//****************
 
-	// Now the real search. Do Dijkstra's algorithm moving all robots in
-	// parallel, pushing a minheap with a distance metric
+	// Now the real search. Do the A* algorithm moving all robots in
+	// parallel, pushing a minheap with distance metrics
 
 	// Initial distance norm -- related to part 1
 	let dist0 = 0;
 	for i in [0: nrobot]
-	{
-		//dist0 += gdists[xrobot[0,i], xrobot[1,i]];
 		dist0 = max(dist0, gdists[xrobot[0,i], xrobot[1,i]]);
-	}
-	println("dist0 = ", dist0);
+	//println("dist0 = ", dist0);
 
 	const nr = 2 * nrobot;  // reshaped robot position array size
 	const xr0 = std::reshape(xrobot, [nr]);
 	//println("xrobot = ", xrobot);
 	//println("xr0    = ", xr0);
 
-	let q = minheap_vec_i32::new();
-	//let dists = dict_i64::new();
-	let nstep = dict_i64::new();
-	//let fs    = dict_i64::new();  // A* f() function: nstep + (heuristic) dist
-	// Should heuristic be max dist from goal or summed dist?
+	//****************
+
+	// Use the A* algorithm, with the "heuristic" distance from goal being the
+	// max bfs dist over each robot. The heuristic must not overestimate the
+	// actual distance, and summing the dists would violate that. Max is a good
+	// heuristic because it's the best case scenario assuming all robots can
+	// move in sync, without ever moving one backwards while moving another
+	// forwards, as we have to do in practice
 	//
-	// TODO: idk if the A* heuristic helps at all. I was only missing the early
-	// break below, so maybe plain Dijkstra/BFS is just as good or even better
-	// without extra dictionary work
-	//dists.set(str(xr0), i64(dist0));
+	// A* is basically Dijkstra but instead of balancing the minheap by the
+	// number of steps `nstep` from the goal, we balance it by nstep +
+	// heuristic. The `nalt` comparison is still based only on nstep, not the
+	// heuristic
+
+	let q = minheap_vec_i32::new();
+	let nstep = dict_i64::new();
 	nstep.set(str(xr0), 0'i64);
-	//dists.print("dists = ");
-	//q.push([[0], xr0]);
-	q.push([[dist0, 0, dist0], xr0]);
+	q.push([[dist0, 0], xr0]);
 	//println("q = ", q);
 
-	//const key = str(std::reshape(xshelter, [nr]));
+	// Shelter/goal position array
 	const sr = std::reshape(xshelter, [nr]);
-	println("sr = ", sr);
+	//println("sr = ", sr);
 
 	while true
 	{
 		if q.is_empty()
 			break;
 		const u = q.pop();
-		//const d0 = u[0];
-		//const n0 = u[1];
-		const f0 = u[0];
+		// Component u[0] is only used to balance the minheap. No need to unpack it here
 		const n0 = u[1];
-		const d0 = u[2];
-		//const x0 = std::reshape(u[1:], [2, nrobot]);
-		const x0 = std::reshape(u[3:], [2, nrobot]);
-		if all(u[3:] == sr)
+		const x0 = std::reshape(u[2:], [2, nrobot]);
+		if all(u[2:] == sr)
 		{
 			// This early break was the only thing i was missing :(
-			println("n0 goal = ", n0);
+			//println("n0 goal = ", n0);
 			break;
 		}
 		//println("u = ", u);
-		//println("d0 = ", d0);
 		//println("x0 = ", x0);
 		for idir in [0: NDIRS]
 		{
@@ -232,40 +224,25 @@ fn solve2(g: &[str; :,:]): i64
 
 			let dist = 0;
 			for i in [0: nrobot]  // sum distances
-			{
-				//dist += gdists[xr[0,i], xr[1,i]];
 				dist = max(dist, gdists[xr[0,i], xr[1,i]]);
-			}
 
 			const key = str(xrr);
-			//const alt = dists.get(key);
 			const nalt = nstep.get(key);
-			//const falt = fs.get(key);
-			//println("alt = ", alt);
-			//if alt < 0 or dist < alt
 			if nalt < 0 or n0+1 < nalt
-			//if falt < 0 or n0 + 1 + dist < falt
 			{
 				// Unseen state or better than previously seen distance
-				//dists.set(key, i64(dist));
 				nstep.set(key, n0 + 1'i64);
-				//q.push([[dist, n0 + 1], xrr]);
-				//q.push([[n0 + 1], xrr]);
-				//q.push([[n0 + 1, dist], xrr]);
-				q.push([[n0 + 1 + dist, n0 + 1, dist], xrr]);
+				q.push([[n0 + 1 + dist, n0 + 1], xrr]);
 			}
 		}
 	}
 
 	// Get the "goal" distance
 	const key = str(std::reshape(xshelter, [nr]));
-	//const dval = dists.get(key);
 	const nval = nstep.get(key);
-	println("key  = ", key);
-	//println("dval = ", dval);
-	println("nval = ", nval);
+	//println("key  = ", key);
+	//println("nval = ", nval);
 	return nval;
-	//return dists.get(key);
 }
 
 fn solve1(g: &[str; :,:]): i64
@@ -273,8 +250,8 @@ fn solve1(g: &[str; :,:]): i64
 	const nshelter = count(g == "S");
 	const nx = i32(size(g, 0));
 	const ny = i32(size(g, 1));
-	println("nshelter = ", nshelter);
-	println("nx, ny = ", [nx, ny]);
+	//println("nshelter = ", nshelter);
+	//println("nx, ny = ", [nx, ny]);
 
 	// Work backwards from shelter to robot. The symmetry makes the direction
 	// irrelevant for part 1, and I have a spidey sense that it might be helpful
@@ -290,7 +267,7 @@ fn solve1(g: &[str; :,:]): i64
 			xshelter[:, ishelter] = [x, y];
 			ishelter += 1;
 		}
-	println("xshelter = ", xshelter);
+	//println("xshelter = ", xshelter);
 
 	const NDIRS = 4;
 	const DIRS = [
@@ -301,13 +278,13 @@ fn solve1(g: &[str; :,:]): i64
 		;
 		2, NDIRS
 	];
-	println("DIRS = ", DIRS);
+	//println("DIRS = ", DIRS);
 
 	// Do a BFS floodfill from each shelter
 	let dists = [-1; nx, ny];
 	for ishelter in [0: nshelter]
 	{
-		println("ishelter = ", ishelter);
+		//println("ishelter = ", ishelter);
 		let q = queue_vec_i32::new();
 		dists[xshelter[0,ishelter], xshelter[1,ishelter]] = 0;
 		q.push([[0], xshelter[:, ishelter]]);
@@ -336,7 +313,7 @@ fn solve1(g: &[str; :,:]): i64
 		}
 		//break;
 	}
-	println("dists = ", dists);
+	//println("dists = ", dists);
 
 	// Add up the distances for each robot's starting position
 	let dist_sum = 0'i64;
