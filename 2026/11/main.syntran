@@ -51,7 +51,7 @@ fn part1(args: &const Args): str
 
 fn unit_tests()
 {
-	println("Starting 2026/11 unit_tests()");
+	//println("Starting 2026/11 unit_tests()");
 
 	// Copied from the test solution
 	const scalars = [412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438, 441,
@@ -62,21 +62,20 @@ fn unit_tests()
 	let ranges1 = [-1'i64; 2, size(scalars)];
 	ranges1[0,:] = scalars;
 	ranges1[1,:] = scalars + 1;
-	println("ranges1 = ", ranges1);
+	//println("ranges1 = ", ranges1);
 
 	let ranges2 = merge_ranges(&ranges1);
-	println("ranges2 = ", ranges2);
+	//println("ranges2 = ", ranges2);
 
 	let sum_ = 0'i64;
 	sum_ = sum(ranges2[1,:] - ranges2[0,:]);
-	println("sum_ = ", sum_);
+	//println("sum_ = ", sum_);
 
 	if sum_ != size(scalars)
 	{
 		println(ERROR_STR + "bad range measure in 2026/11 unit test");
 		exit(1);
 	}
-	//exit(0);
 }
 
 fn merge_ranges(ri: &[i64; :,:]): [i64; :,:]
@@ -130,8 +129,6 @@ fn merge_ranges(ri: &[i64; :,:]): [i64; :,:]
 			i += 1;
 		}
 		//println("i0, i = ", [i0, i]);
-		if ri[0,i0] >= ri[1,i-1]
-			continue;  // ignore empty ranges
 
 		ro[:,nr] = [ri[0,i0], ri[1,i-1]];
 		nr += 1;
@@ -141,7 +138,7 @@ fn merge_ranges(ri: &[i64; :,:]): [i64; :,:]
 
 fn unit_test_lines()
 {
-	println("Starting 2026/11 unit_test_lines()");
+	//println("Starting 2026/11 unit_test_lines()");
 
 	//****************
 	// Unconditional addition
@@ -336,10 +333,6 @@ fn unit_test_lines()
 	scas = [-100: 100];
 	test_line(line, scas);
 
-	println("******************");
-	println("JEFF WAS HERE");
-	//exit(0);
-
 	//****************
 	// Conditional addition >
 
@@ -378,18 +371,16 @@ fn unit_test_lines()
 	test_line(line, scas);
 	scas = [1560: 1570];
 	test_line(line, scas);
-
-	println("JEFF WAS HERE");
-	//exit(0);
 }
 
 fn test_line(line: str, scas: [i64; :])
 {
 	// Unit test the back-propogation algorithm with the brute scalar method and
 	// also the range-based method. Verify that the results of both are the same
-	println("Testing line: ", line);
-	println("with scalars: ", scas);
-	println();
+
+	//println("Testing line: ", line);
+	//println("with scalars: ", scas);
+	//println();
 
 	const words = split_(line, " ");
 	const nw = size(words);
@@ -401,8 +392,7 @@ fn test_line(line: str, scas: [i64; :])
 	for sca in scas
 	{
 		const v = get_inputs_scalar(words, sca);
-		println("v = ", v);
-		//ins = [ins, v];  // re-grow every time
+		//println("v = ", v);
 		for i in v
 		{
 			ins[nins] = i;
@@ -410,20 +400,20 @@ fn test_line(line: str, scas: [i64; :])
 		}
 	}
 	ins = ins[0: nins];  // trim
-	println("ins = ", ins);
+	//println("ins = ", ins);
 
 	// Convert scalar result to ranges
 	let ranges1 = [-1'i64; 2, size(ins)];
 	ranges1[0,:] = ins;
 	ranges1[1,:] = ins + 1;
 	ranges1 = merge_ranges(&ranges1);
-	println("ranges1 = ", ranges1);
+	//println("ranges1 = ", ranges1);
 
 	//****************
 	// Get the inputs using the range-based method
-	println();
-	println("=================================");
-	println("starting range-based method");
+
+	//println("=================================");
+	//println("starting range-based method");
 
 	// Convert scas to "output" ranges which will be propogated back to an input
 	let ro = [-1'i64; 2, size(scas)];
@@ -431,8 +421,8 @@ fn test_line(line: str, scas: [i64; :])
 	ro[1,:] = scas + 1;
 	ro = merge_ranges(&ro);
 	const nro = size(ro, 1);
-	println("nro = ", nro);
-	println("ro = ", ro);
+	//println("nro = ", nro);
+	//println("ro = ", ro);
 
 	// Over-allocate. Maybe 4x is sufficient?
 	let ri = [-1'i64; 2, 8 * nro];
@@ -449,8 +439,8 @@ fn test_line(line: str, scas: [i64; :])
 			// Unconditional instruction
 			const ilos = get_inputs_scalar(words, olo);
 			const ihis = get_inputs_scalar(words, ohi);
-			println("ilos = ", ilos);
-			println("ihis = ", ihis);
+			//println("ilos = ", ilos);
+			//println("ihis = ", ihis);
 
 			for i in [0: size(ilos)]
 			{
@@ -490,8 +480,8 @@ fn test_line(line: str, scas: [i64; :])
 			ilo = val - ohi + 1;  // off-by-one
 			ihi = val - olo + 1;  // off-by-one
 		}
-		println("olo, ohi = ", [olo, ohi]);
-		println("ilo, ihi = ", [ilo, ihi]);
+		//println("olo, ohi = ", [olo, ohi]);
+		//println("ilo, ihi = ", [ilo, ihi]);
 
 		if comp_op == "<"
 		{
@@ -508,12 +498,12 @@ fn test_line(line: str, scas: [i64; :])
 	}
 	// Trim `ri` array
 	ri = ri[:, 0: nri];
-	println("ri = ", ri);
+	//println("ri = ", ri);
 
 	// Sort and merge, for fair comparison to ranges1
 	ri = merge_ranges(&ri);
 
-	println("ri = ", ri);
+	//println("ri = ", ri);
 
 	// Verify results
 	if not all(ranges1 == ri)
@@ -543,17 +533,14 @@ fn part2(args: &const Args): str
 	let k = 0;
 	for line in lines[:-1:]
 	{
-		println("line = ", line);
+		//println("line = ", line);
 
 		const words = split_(line, " ");
 		const nw = size(words);
-		//let vec = get_inputs_vector(words, outputs);
 
 	// Convert scas to "output" ranges which will be propogated back to an input
 	let ro = outputs;
 	const nro = size(ro, 1);
-	println("nro = ", nro);
-	println("ro = ", ro);
 
 	// Over-allocate. Maybe 4x is sufficient?
 	let ri = [-1'i64; 2, 16 * nro];
@@ -570,8 +557,6 @@ fn part2(args: &const Args): str
 			// Unconditional instruction
 			const ilos = get_inputs_scalar(words, olo);
 			const ihis = get_inputs_scalar(words, ohi);
-			println("ilos = ", ilos);
-			println("ihis = ", ihis);
 
 			for i in [0: size(ilos)]
 			{
@@ -611,8 +596,6 @@ fn part2(args: &const Args): str
 			ilo = val - ohi + 1;  // off-by-one
 			ihi = val - olo + 1;  // off-by-one
 		}
-		println("olo, ohi = ", [olo, ohi]);
-		println("ilo, ihi = ", [ilo, ihi]);
 
 		if comp_op == "<"
 		{
@@ -629,32 +612,27 @@ fn part2(args: &const Args): str
 	}
 	// Trim `ri` array
 	ri = ri[:, 0: nri];
-	println("ri = ", ri);
 
 	// Sort and merge, for fair comparison to ranges1
 	ri = merge_ranges(&ri);
 
-	println("ri = ", ri);
-
 		outputs = ri;
 		k += 1;
-		//if (k == 1) break;
 
 		if args.test
 		{
-			println("outputsb before = ", outputsb);
+			//println("outputsb before = ", outputsb);
 			let vec = get_inputs_vector(words, outputsb);
 
 			outputsb = uniq64(vec);
-			println("outputsb after  = ", outputsb);
-			println("size = ", size(outputsb));
-			println();
+			//println("outputsb after  = ", outputsb);
+			//println("size = ", size(outputsb));
 
 			let rb = [0'i64; 2, size(outputsb)];
 			rb[0,:] = outputsb;
 			rb[1,:] = outputsb + 1;
 			rb = merge_ranges(&rb);
-			println("rb = ", rb);
+			//println("rb = ", rb);
 			if not all(ri == rb)
 			{
 				println(ERROR_STR + "bad test solution step");
@@ -662,72 +640,10 @@ fn part2(args: &const Args): str
 			}
 		}
 	}
-	//sum_ = size(outputs);
-
-	println("size outputs = ", [size(outputs,0), size(outputs,1)]);
 	outputs = merge_ranges(&outputs);
-	//sum_ = sum(outputs[1,:] - outputs[0,:]);
-	sum_ = 0'i64;
-	for i in [0: size(outputs,1)]
-	{
-		const diff = outputs[1,i] - outputs[0,i];
-		if diff > 0
-			sum_ += diff;
-	}
+	sum_ = sum(outputs[1,:] - outputs[0,:]);
 
 	// Tried 196493463880476 -- too low
-	//       196493463880476
-	//       210288458120528
-	println("part 2 = ", sum_);
-	return str(sum_);
-}
-
-fn part2_brute(args: &const Args): str
-{
-	let sum_ = 0'i64;
-	unit_tests();
-	unit_test_lines();
-
-	const lines = readlns_(args.input_filename);
-
-	// TODO: this does not scale beyond the test input
-	//
-	// Sequential runs are common. Optimize for ranges
-	//
-	// The initial "output" instead of one number `2026` becomes the range
-	// [2026, 2027] (exclusive of the upper bound)
-	//
-	// First, adapt get_inputs_scalar (or the more complicated
-	// get_inputs_vector) to operate on ranges instead of scalars. A single
-	// output range can back propogate as zero to four input ranges depending on
-	// what is split or dropped
-	//
-	// Then, (this part is finished in fn merge_ranges()) after collecting all
-	// the inputs for one line of instructions, sort and merge unique ranges --
-	// first sort by the lower bound of each range, then merge consecutive
-	// overlapping ranges
-
-	let outputs = [2026'i64];
-
-	// Start from the last line and work backwards
-	let k = 0;
-	for line in lines[:-1:]
-	{
-		println("line = ", line);
-
-		const words = split_(line, " ");
-
-		let vec = get_inputs_vector(words, outputs);
-
-		outputs = uniq64(vec);
-		println("size = ", size(outputs));
-		println();
-
-		k += 1;
-		//if (k == 1) break;
-	}
-	sum_ = size(outputs);
-
 	println("part 2 = ", sum_);
 	return str(sum_);
 }
