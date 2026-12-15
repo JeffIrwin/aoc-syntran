@@ -84,9 +84,7 @@ fn merge_ranges(ri: &[i64; :,:]): [i64; :,:]
 
 	// Sort by lower bound
 	const idx = sort_index_i64(ri[0,:]);
-	//println("idx = ", idx);
 	ri = ri[:, idx];
-	//println("ri = ", ri);
 
 	// Filter out empty ranges here because something broke when I tried to get
 	// fancy
@@ -101,28 +99,25 @@ fn merge_ranges(ri: &[i64; :,:]): [i64; :,:]
 	//
 	//     acc = acc + -460 if acc < 460
 	//
-	let r2 = ri;
 	let n2 = 0;
 	for i in [0: size(ri,1)]
 		if ri[0,i] < ri[1,i]
 		{
-			r2[:,n2] = ri[:,i];
+			ri[:,n2] = ri[:,i];
 			n2 += 1;
 		}
-	ri = r2[:, 0: n2];
 
-	let ro = ri;  // over-allocate -- copy input range to output range
 	let i = 0;
 	let nr = 0;  // number of merged output ranges
 	while true
 	{
-		if i >= size(ri,1)
+		if i >= n2
 			break;
 		let i0 = i;
 		i += 1;
 		while true
 		{
-			if i >= size(ri,1)
+			if i >= n2
 				break;
 			if ri[0, i] > ri[1, i-1]
 				break;
@@ -130,10 +125,10 @@ fn merge_ranges(ri: &[i64; :,:]): [i64; :,:]
 		}
 		//println("i0, i = ", [i0, i]);
 
-		ro[:,nr] = [ri[0,i0], ri[1,i-1]];
+		ri[:,nr] = [ri[0,i0], ri[1,i-1]];
 		nr += 1;
 	}
-	return ro[:, 0: nr];  // trim
+	return ri[:, 0: nr];  // trim
 }
 
 fn unit_test_lines()
@@ -420,14 +415,29 @@ fn test_line(line: str, scas: [i64; :])
 	ro[0,:] = scas;
 	ro[1,:] = scas + 1;
 	ro = merge_ranges(&ro);
-	const nro = size(ro, 1);
-	//println("nro = ", nro);
-	//println("ro = ", ro);
 
-	// Over-allocate. Maybe 4x is sufficient?
-	let ri = [-1'i64; 2, 8 * nro];
+	let ri = get_inputs_range(words, ro);
+	//println("ri = ", ri);
+
+	// Verify results
+	if not all(ranges1 == ri)
+	{
+		println(ERROR_STR + "bad range result");
+		exit(1);
+	}
+}
+
+fn get_inputs_range(words: &const [str; :], ro: &const [i64; :,:]): [i64; :,:]
+{
+	// Given the outputs `ro` of a line of `words` instructions, represent as
+	// ranges, work backwards to return the inputs that produce them
+
+	// Over-allocate
+	const nro = size(ro, 1);
+	let ri = [-1'i64; 2, 2 * nro];
 	let nri = 0;
 
+	const nw = size(words);
 	for io in [0: nro]
 	{
 		const olo = ro[0,io];
@@ -439,8 +449,6 @@ fn test_line(line: str, scas: [i64; :])
 			// Unconditional instruction
 			const ilos = get_inputs_scalar(words, olo);
 			const ihis = get_inputs_scalar(words, ohi);
-			//println("ilos = ", ilos);
-			//println("ihis = ", ihis);
 
 			for i in [0: size(ilos)]
 			{
@@ -480,8 +488,6 @@ fn test_line(line: str, scas: [i64; :])
 			ilo = val - ohi + 1;  // off-by-one
 			ihi = val - olo + 1;  // off-by-one
 		}
-		//println("olo, ohi = ", [olo, ohi]);
-		//println("ilo, ihi = ", [ilo, ihi]);
 
 		if comp_op == "<"
 		{
@@ -496,21 +502,8 @@ fn test_line(line: str, scas: [i64; :])
 			ri[:,nri] = [max(ilo, comp_val+1), max(ihi, comp_val+1)];  nri += 1;
 		}
 	}
-	// Trim `ri` array
-	ri = ri[:, 0: nri];
-	//println("ri = ", ri);
-
-	// Sort and merge, for fair comparison to ranges1
-	ri = merge_ranges(&ri);
-
-	//println("ri = ", ri);
-
-	// Verify results
-	if not all(ranges1 == ri)
-	{
-		println(ERROR_STR + "bad range result");
-		exit(1);
-	}
+	ri = ri[:, 0: nri];  // trim
+	return merge_ranges(&ri);
 }
 
 fn part2(args: &const Args): str
@@ -538,87 +531,9 @@ fn part2(args: &const Args): str
 		const words = split_(line, " ");
 		const nw = size(words);
 
-	// Convert scas to "output" ranges which will be propogated back to an input
-	let ro = outputs;
-	const nro = size(ro, 1);
+		outputs = get_inputs_range(words, &outputs);
 
-	// Over-allocate. Maybe 4x is sufficient?
-	let ri = [-1'i64; 2, 16 * nro];
-	let nri = 0;
-
-	for io in [0: nro]
-	{
-		const olo = ro[0,io];
-		const ohi = ro[1,io];
-		//println("olo, ohi = ", [olo, ohi]);
-
-		if nw < 6
-		{
-			// Unconditional instruction
-			const ilos = get_inputs_scalar(words, olo);
-			const ihis = get_inputs_scalar(words, ohi);
-
-			for i in [0: size(ilos)]
-			{
-				let ilo = ilos[i];
-				let ihi = ihis[i];
-				if ilo > ihi
-				{
-					// Adjust for off-by-one. Reflecting the range with a
-					// negative changes which ones are inclusive/exclusive
-					let tmp = ilo;
-					ilo = ihi + 1;
-					ihi = tmp + 1;
-				}
-				ri[:,nri] = [ilo, ihi];
-				nri += 1;
-			}
-			continue;
-		}
-
-		// Conditional instruction
-		const comp_op  = words[7];
-		const comp_val = parse_i64(words[8]);
-		const op = words[3];
-		let ilo = 999_999_999'i64;
-		let ihi = 999_999_999'i64;
-		if op == "+"
-		{
-			// acc = acc + -359
-			const val = parse_i64(words[4]);
-			ilo = olo - val;
-			ihi = ohi - val;
-		}
-		else
-		{
-			// acc = 3937 - acc
-			const val = parse_i64(words[2]);
-			ilo = val - ohi + 1;  // off-by-one
-			ihi = val - olo + 1;  // off-by-one
-		}
-
-		if comp_op == "<"
-		{
-			// Arrived at these formulas through trial and error to make unit
-			// tests pass :(
-			ri[:,nri] = [min(ilo, comp_val), min(ihi, comp_val)];  nri += 1;
-			ri[:,nri] = [max(olo, comp_val), max(ohi, comp_val)];  nri += 1;
-		}
-		else // ">"
-		{
-			ri[:,nri] = [min(olo, comp_val+1), min(ohi, comp_val+1)];  nri += 1;
-			ri[:,nri] = [max(ilo, comp_val+1), max(ihi, comp_val+1)];  nri += 1;
-		}
-	}
-	// Trim `ri` array
-	ri = ri[:, 0: nri];
-
-	// Sort and merge, for fair comparison to ranges1
-	ri = merge_ranges(&ri);
-
-		outputs = ri;
 		k += 1;
-
 		if args.test
 		{
 			//println("outputsb before = ", outputsb);
@@ -633,7 +548,7 @@ fn part2(args: &const Args): str
 			rb[1,:] = outputsb + 1;
 			rb = merge_ranges(&rb);
 			//println("rb = ", rb);
-			if not all(ri == rb)
+			if not all(outputs == rb)
 			{
 				println(ERROR_STR + "bad test solution step");
 				exit(1);
