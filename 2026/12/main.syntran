@@ -2,8 +2,15 @@
 use ../../utils::*;
 //use ../../dict_i64_2026 as dict_i64;
 use ../../queue_vec_i32 as queue_vec_i32;
+//use ../../minheap_vec_i32_2026 as minheap_vec_i32;
+use ../../minheap_vec_i64_2026 as minheap_vec_i64;
 
 //==============================================================================
+
+const RIGHT = 0;  // enum-like indices into weights matrix
+const TOP   = 1;
+const LEFT  = 2;
+const BOT   = 3;
 
 fn part1(args: &const Args): str
 {
@@ -77,140 +84,228 @@ fn part1(args: &const Args): str
 		igr[x,y,ir] = name_to_id[i32(cgr[x,y,ir])];
 	//println("igr = ", igr);
 
-	// Measure the width of each mundane room -- how many steps does it take to
-	// cross
-	let width_mundane = [-1; nroom];
+	//****************
+	// Mundane phase
+
+	// Get a matrix of graph weights/distances -- how many steps does it take to
+	// go from one edge of each mundane room to other edges?
+	//
+	// I had to cheat slightly today a lot today. Initially I just looked up the
+	// strategy and thought it sounded manageable, but then I was plagued by
+	// out-of-bounds array indexing that corrupted by answer. So I just had
+	// claude fix my shit. Good indicator that syntran jit really needs runtime
+	// toggleable bounds checking
+	//
+	// It was not obvious to me that optimal paths will always be on midpoints
+	// and never "leak" to a non-midpoint edge position. That's the key that
+	// lets us tackle the problem recursively without adding complexity at each
+	// step
+
+	const ne = 4;     // number of edges per cell
+	let weights = [-1'i64; ne, ne, nroom];  // -1 means unreachable
+
 	for ir in [0: nroom]
 	{
-		width_mundane[ir] = get_width(bgm[:,:,ir]);
-		//break;
-	}
-	println("width_mundane = ", width_mundane);
-
-	// Get the ID of the "T" room that forms the basis of recursive expansion
-	const id_t = name_to_id[i32("T")];
-	println("id_t = ", id_t);
-
-	const nx0 = nx;
-	const ny0 = ny;
-
-	//****************
-
-	let nx2 = nx * nx0;
-	let ny2 = ny * ny0;
-	println("nx2, ny2 = ", [nx2, ny2]);
-	let bg2 = [false; nx2, ny2, nroom];
-	for ir in [0: nroom]
-	{
-		//let bg2 = [false; nx2, ny2];
-		for yb in [0: ny]
-		for xb in [0: nx]
+		//println("room_name = ", room_name[ir]);
+		for i0 in [1: ne]  // edge loop
 		{
-			const x0 = xb * nx;
-			const y0 = yb * ny;
-			//bg2[x0: x0+nx, y0: y0+ny] = bgm[:,:, igr[xb, yb, id_t]];
-			bg2[x0: x0+nx, y0: y0+ny, ir] = bgm[:,:, igr[xb, yb, ir]];
-		}
-		//print_bool_mat(&bg2);
-		const width_level2 = get_width(bg2[:,:,ir]);
-		if ir == id_t
-			println("**** width_level2 = ", width_level2);
-		else
-			println("     width_level2 = ", width_level2);
-	}
-	nx = nx2;
-	ny = ny2;
-	bgm = std::move(bg2);
-
-	//****************
-
-	for irec in [0: 8]
-	{
-		nx2 = nx * nx0;
-		ny2 = ny * ny0;
-		println("nx2, ny2 = ", [nx2, ny2]);
-		bg2 = [false; nx2, ny2, nroom];
-		for ir in [0: nroom]
-		{
-			//let bg2 = [false; nx2, ny2];
-			for yb in [0: ny0]
-			for xb in [0: nx0]
+			const xy0 = get_coord_from_edge(i0, nx, ny);  // bfs start point coordinates
+			//println("i0, xy0 = ", [[i0], xy0]);
+			const dists = bfs(bgm[:,:,ir], xy0);
+			//println("dists = ", dists);
+			for i1 in [0: i0]
 			{
-				const x0 = xb * nx;
-				const y0 = yb * ny;
-				//bg2[x0: x0+nx, y0: y0+ny] = bgm[:,:, igr[xb, yb, id_t]];
-				bg2[x0: x0+nx, y0: y0+ny, ir] = bgm[:,:, igr[xb, yb, ir]];
+				const xy1 = get_coord_from_edge(i1, nx, ny);
+				weights[i0, i1, ir] = dists[xy1[0], xy1[1]];
+				weights[i1, i0, ir] = dists[xy1[0], xy1[1]];
 			}
-			//print_bool_mat(&bg2);
-			const width_level2 = get_width(bg2[:,:,ir]);
-			if ir == id_t
-				println("**** width_level2 = ", width_level2);
-			else
-				println("     width_level2 = ", width_level2);
 		}
-		nx = nx2;
-		ny = ny2;
-		bgm = std::move(bg2);
+		//break;
+		//println();
 	}
+	println("weights = ", weights);
 
 	//****************
+	// Recursive phase
+
+	for irec in [0: 9]
+	{
+	let weights0 = weights;  // backup weights from previous recursion level
+	weights = -1;
+	for ir in [0: nroom]
+	{
+		println("room_name = ", room_name[ir]);
+		for i0 in [1: ne]  // edge loop
+		{
+			//const i0 = LEFT;
+			const xy0 = get_coord_from_edge(i0, nx, ny);  // bfs start point coordinates
+			println("i0, xy0 = ", [[i0], xy0]);
+
+			// Inline Dijkstra here. I already had a BFS fn ready to go earlier,
+			// otherwise that could be inlined too above
+			let dists = [-1'i64; ne, nx, ny];  // plus one for final edge (maybe +2?)
+			let q = minheap_vec_i64::new();
+
+			//q.push([[0], xy0]);  // queue of distance, x, and y
+			//q.push([[0, LEFT], xy0]);  // queue of distance, entry edge, x, and y
+			q.push(i64([[0, i0], xy0]));  // queue of distance, entry edge, x, and y
+			println("**** starting dijkstra ****");
+			while true
+			{
+				if q.is_empty()
+					break;
+				let u = q.pop();
+				println("u = ", u);
+				let d0 = u[0];
+				let e0 = u[1];
+				let x0 = u[2];
+				let y0 = u[3];
+				if (x0 < 0) continue;
+				if (y0 < 0) continue;
+				if (x0 >= nx) continue;
+				if (y0 >= ny) continue;
+				//if (x0 >= nx+1) continue;
+				//if (y0 >= ny+1) continue;
+
+				const irr = igr[x0, y0, ir];  // recursive room ID
+				println("name irr = ", room_name[irr]);
+
+				for dir in [0: ne]
+				{
+					if (dir == e0) continue;
+					const w = weights0[e0, dir, irr];
+					//if (weights0[e0, dir, ir] < 0) continue;  // unreachable
+					if (w < 0) continue;  // unreachable
+					let x = x0;
+					let y = y0;
+					if (dir == RIGHT) x += 1;
+					if (dir == LEFT ) x -= 1;
+					if (dir == TOP  ) y -= 1;
+					if (dir == BOT  ) y += 1;
+					if (x < 0 or y < 0 or x >= nx or y >= ny) continue;  // don't index dists out of bounds
+
+					//const alt = d0 + 1 + weights0[e0, dir, ir];  // extra +1 for crossing cell border
+					const alt = d0 + 1 + w;  // extra +1 for crossing cell border
+
+					const odir = i64(dir + 2) % ne;  // opposite edge/direction
+					if dists[odir, x, y] < 0 or alt < dists[odir, x, y]
+					//if dists[dir, x, y] < 0 or alt < dists[dir, x, y]
+					{
+						//println("alt = ", alt);
+						q.push([alt, odir, x, y]);
+						//q.push([alt, dir, x, y]);
+						dists[odir, x, y] = alt;
+						//dists[dir, x, y] = alt;
+					}
+				}
+			}
+
+			println("dists = ", dists);
+			println("max = ", maxval(dists));
+			println("any == 40 = ", any(dists == 40));
+			for i1 in [0: i0]
+			{
+				const xy1 = get_coord_from_edge(i1, nx, ny);
+				//if (dists[i1, xy1[0], xy1[1]] < 0) continue;
+				//const irr = igr[x0, y0, ir];  // recursive room ID
+				let ir_outer = ir;
+				let ir = igr[xy1[0], xy1[1], ir]; // beware shadow!
+				//if (weights0[i0, i1, ir] < 0) continue;  // unreachable
+
+				//weights[i0, i1, ir] = dists[i1, xy1[0], xy1[1]] + weights0[i0, i1, ir];
+				//weights[i1, i0, ir] = dists[i1, xy1[0], xy1[1]] + weights0[i0, i1, ir];
+				//weights[i0, i1, ir_outer] = dists[i1, xy1[0], xy1[1]] + weights0[i0, i1, ir];
+				//weights[i1, i0, ir_outer] = dists[i1, xy1[0], xy1[1]] + weights0[i0, i1, ir];
+				// Min over entry edges e of the target cell, plus the distance
+				// from e to the outgoing edge i1 within that target cell
+				let wmin = -1'i64;
+				for e in [0: ne]
+				{
+					const de = dists[e, xy1[0], xy1[1]];
+					const we = weights0[e, i1, ir];
+					if (de < 0 or we < 0) continue;
+					if (wmin < 0 or de + we < wmin) wmin = de + we;
+				}
+				weights[i0, i1, ir_outer] = wmin;
+				weights[i1, i0, ir_outer] = wmin;
+				//weights[i0, i1, ir_outer] = dists[i1, xy1[1], xy1[0]] + 1;
+				//weights[i1, i0, ir_outer] = dists[i1, xy1[1], xy1[0]] + 1;
+				//weights[i0, i1, ir] = dists[i1, xy1[0], xy1[1]] - 1;
+				//weights[i1, i0, ir] = dists[i1, xy1[0], xy1[1]] - 1;
+				//weights[i0, i1, ir] = dists[i1, xy1[0], xy1[1]];
+				//weights[i1, i0, ir] = dists[i1, xy1[0], xy1[1]];
+			}
+			println("weights[... ir] = ", weights[:,:,ir]);
+			//exit(0);
+		}
+		//println("weights[... ir] = ", weights[:,:,ir]);
+		//exit(0);
+		//break;
+		println();
+	}
+	const id_t = name_to_id[i32("T")];
+	println("LEFT RIGHT = ", weights[LEFT, RIGHT, id_t]);
+	println("weights = ", weights);
+	}
+	const id_t = name_to_id[i32("T")];
+	sum_ = weights[LEFT, RIGHT, id_t];
 
 	println("part 1 = ", sum_);
 	return str(sum_);
 }
 
-fn get_width(bg: &const [bool; :,:]): i64
+fn get_coord_from_edge(edge: i32, nx: i32, ny: i32): [i32; :]
+{
+	let xy0 = [-1, -1];
+	switch edge
+	{
+		case RIGHT
+			xy0 = [nx-1, ny/2];
+		case LEFT
+			xy0 = [0   , ny/2];
+		case TOP
+			xy0 = [nx/2, 0   ];
+		case BOT
+			xy0 = [nx/2, ny-1];
+		default
+		{
+			println(ERROR_STR + "bad edge ID: ", edge);
+			exit(1);
+		}
+	}
+	return xy0;
+}
+
+fn bfs(bg: &const [bool; :,:], xy0: &const [i32; :]): [i32; :,:]
 {
 	const nx = i32(size(bg,0));
 	const ny = i32(size(bg,1));
 	let q = queue_vec_i32::new();
-	let min_width = 2_000_000_000'i64;
+	let dists = [-1; nx, ny];
 
-	for y00 in [0: ny]
+	q.push([[0], xy0]);  // queue of distance, x, and y
+	while true
 	{
-		//let y0 = 0;
-		////while cgm[0,y0,ir] != "."
-		//while bg[0,y0]
-		//	y0 += 1;
-		////println("y0 = ", y0);  // it's always halfway down, but nice to verify
-		//let y0 = ny / 2;
-		if bg[0,y00] continue;
-
-		q.push([0, 0, y00]);  // queue of distance, x, and y
-		let seen = [false; nx, ny];
-		while true
-		{
-			if q.is_empty()
-				break;
-			let u = q.pop();
-			//println("u = ", u);
-			let d0 = u[0];
-			let x0 = u[1];
-			let y0 = u[2];
-			if (x0 < 0) continue;
-			if (y0 < 0) continue;
-			if (x0 >= nx) continue;
-			if (y0 >= ny) continue;
-			if (seen[x0, y0]) continue;
-			seen[x0, y0] = true;
-			//if (cgm[x0, y0, ir] == "#") continue;
-			if (bg[x0, y0]) continue;
-			if x0 == nx-1
-			{
-				//println("found at d0 = ", d0);
-				//width_mundane[ir] = d0;
-				min_width = min(min_width, i64(d0));
-				//return i64(d0);
-				break;
-			}
-			q.push([d0+1, x0+1, y0]);
-			q.push([d0+1, x0-1, y0]);
-			q.push([d0+1, x0, y0+1]);
-			q.push([d0+1, x0, y0-1]);
-		}
+		if q.is_empty()
+			break;
+		let u = q.pop();
+		//println("u = ", u);
+		let d0 = u[0];
+		let x0 = u[1];
+		let y0 = u[2];
+		if (x0 < 0) continue;
+		if (y0 < 0) continue;
+		if (x0 >= nx) continue;
+		if (y0 >= ny) continue;
+		if (bg[x0, y0]) continue;
+		if (dists[x0, y0] >= 0) continue;
+		dists[x0, y0] = d0;
+		q.push([d0+1, x0+1, y0]);
+		q.push([d0+1, x0-1, y0]);
+		q.push([d0+1, x0, y0+1]);
+		q.push([d0+1, x0, y0-1]);
 	}
-	return min_width;
-	//return -1'i64;
+	return dists;
 }
 
 //==============================================================================
