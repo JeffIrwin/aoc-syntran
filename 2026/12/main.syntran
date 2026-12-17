@@ -133,82 +133,82 @@ fn part1(args: &const Args): str
 
 	for irec in [0: 9]
 	{
-	let weights0 = weights;  // backup weights from previous recursion level
-	weights = BIG_INT;
-	for ir in [0: nroom]
-	{
-		//println("room_name = ", room_name[ir]);
-		for i0 in [1: ne]  // edge loop
+		let weights0 = weights;  // backup weights from previous recursion level
+		weights = BIG_INT;
+		for ir in [0: nroom]
 		{
-			const xy0 = get_coord_from_edge(i0, nx, ny);  // start point coordinates
-			//println("i0, xy0 = ", [[i0], xy0]);
-
-			// Inline Dijkstra here. I already had a BFS fn ready to go earlier,
-			// otherwise that could be inlined too above
-			let dists = [BIG_INT; ne, nx, ny];
-			let q = minheap_vec_i64::new();
-
-			q.push(i64([[0, i0], xy0]));  // queue of distance, entry edge, x, and y
-			while true
+			//println("room_name = ", room_name[ir]);
+			for i0 in [1: ne]  // edge loop
 			{
-				if q.is_empty()
-					break;
-				let u = q.pop();
-				//println("u = ", u);
-				let d0 = u[0];
-				let e0 = u[1];
-				let x0 = u[2];
-				let y0 = u[3];
-				if (x0 < 0) continue;
-				if (y0 < 0) continue;
-				if (x0 >= nx) continue;
-				if (y0 >= ny) continue;
+				const xy0 = get_coord_from_edge(i0, nx, ny);  // start point coordinates
+				//println("i0, xy0 = ", [[i0], xy0]);
 
-				const irr = igr[x0, y0, ir];  // recursive room ID
-				for dir in [0: ne]
+				// Inline Dijkstra here. I already had a BFS fn ready to go earlier,
+				// otherwise that could be inlined too above
+				let dists = [BIG_INT; ne, nx, ny];
+				let q = minheap_vec_i64::new();
+
+				q.push(i64([[0, i0], xy0]));  // queue of distance, entry edge, x, and y
+				while true
 				{
-					if (dir == e0) continue;
-					const w = weights0[e0, dir, irr];
-					if (w < 0) continue;  // unreachable
-					let x = x0;
-					let y = y0;
-					if (dir == RIGHT) x += 1;
-					if (dir == LEFT ) x -= 1;
-					if (dir == TOP  ) y -= 1;
-					if (dir == BOT  ) y += 1;
-					if (x < 0 or y < 0 or x >= nx or y >= ny) continue;  // don't index dists out of bounds
+					if q.is_empty()
+						break;
+					let u = q.pop();
+					//println("u = ", u);
+					let d0 = u[0];
+					let e0 = u[1];
+					let x0 = u[2];
+					let y0 = u[3];
+					if (x0 < 0) continue;
+					if (y0 < 0) continue;
+					if (x0 >= nx) continue;
+					if (y0 >= ny) continue;
 
-					const alt = d0 + 1 + w;  // extra +1 for crossing cell border
-
-					const odir = i64(dir + 2) % ne;  // opposite edge/direction
-					//if dists[odir, x, y] < 0 or alt < dists[odir, x, y]
-					if alt < dists[odir, x, y]
+					const irr = igr[x0, y0, ir];  // recursive room ID
+					for dir in [0: ne]
 					{
-						q.push([alt, odir, x, y]);
-						dists[odir, x, y] = alt;
+						if (dir == e0) continue;
+						const w = weights0[e0, dir, irr];
+						if (w < 0) continue;  // unreachable
+						let x = x0;
+						let y = y0;
+						if (dir == RIGHT) x += 1;
+						if (dir == LEFT ) x -= 1;
+						if (dir == TOP  ) y -= 1;
+						if (dir == BOT  ) y += 1;
+						if (x < 0 or y < 0 or x >= nx or y >= ny) continue;  // don't index dists out of bounds
+
+						const alt = d0 + 1 + w;  // extra +1 for crossing cell border
+
+						const odir = i64(dir + 2) % ne;  // opposite edge/direction
+						//if dists[odir, x, y] < 0 or alt < dists[odir, x, y]
+						if alt < dists[odir, x, y]
+						{
+							q.push([alt, odir, x, y]);
+							dists[odir, x, y] = alt;
+						}
 					}
 				}
-			}
 
-			//println("dists = ", dists);
-			//println("max = ", maxval(dists));
-			//println("any == 40 = ", any(dists == 40));
-			for i1 in [0: i0]
-			{
-				const xy1 = get_coord_from_edge(i1, nx, ny);
-				let ir_outer = ir;
-				let ir = igr[xy1[0], xy1[1], ir]; // beware shadow!
+				//println("dists = ", dists);
+				//println("max = ", maxval(dists));
+				//println("any == 40 = ", any(dists == 40));
+				for i1 in [0: i0]
+				{
+					const xy1 = get_coord_from_edge(i1, nx, ny);
+					let ir_outer = ir;
+					let ir = igr[xy1[0], xy1[1], ir]; // beware shadow!
 
-				const wmin = minval(dists[:, xy1[0], xy1[1]] + weights0[:, i1, ir]);
-				weights[i0, i1, ir_outer] = wmin;
-				weights[i1, i0, ir_outer] = wmin;
+					const wmin = minval(dists[:, xy1[0], xy1[1]] + weights0[:, i1, ir]);
+					weights[i0, i1, ir_outer] = wmin;
+					weights[i1, i0, ir_outer] = wmin;
+				}
+				//println("weights[... ir] = ", weights[:,:,ir]);
 			}
-			//println("weights[... ir] = ", weights[:,:,ir]);
 		}
-	}
-	const id_t = name_to_id[i32("T")];
-	//println("LEFT RIGHT = ", weights[LEFT, RIGHT, id_t]);
-	//println("weights = ", weights);
+		const id_t = name_to_id[i32("T")];
+		//println("LEFT RIGHT = ", weights[LEFT, RIGHT, id_t]);
+		//println("weights = ", weights);
 	}
 	const id_t = name_to_id[i32("T")];
 	sum_ = weights[LEFT, RIGHT, id_t];
