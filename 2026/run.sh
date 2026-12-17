@@ -6,6 +6,7 @@ set -exu
 #set -eu
 
 echo "starting run.sh"
+#export SYNTRAN_RUN_BACKEND=jit
 
 dirs=$(ls | grep '^[0-9]' | sort -g)
 
