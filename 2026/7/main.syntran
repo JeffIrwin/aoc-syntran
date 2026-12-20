@@ -2,7 +2,6 @@
 use ../../utils::*;
 use ../../dict_i64_2026 as dict_i64;
 use ../../dict_str_2026 as dict_str;
-use ../../numa as numa;
 
 //==============================================================================
 
@@ -247,14 +246,15 @@ fn part2(args: &const Args): str
 	// around from 2023/24's hailstone problem
 	//
 	let aat = a @ std::transpose(a);
-	let pivot = [0: m];
-	if numa::lu_factor_f64(&aat, &pivot) != 0
+	let status = 0;
+	let pivot = std::lu_factor(&aat, &status);
+	if status != 0
 	{
 		println(ERROR_STR + "matrix solve failed");
 		exit(2);
 	}
-	numa::lu_solve_vec_f64(&aat, &bx, &pivot);
-	numa::lu_solve_vec_f64(&aat, &by, &pivot);
+	std::lu_solve(&aat, &pivot, &bx);
+	std::lu_solve(&aat, &pivot, &by);
 
 	const i = ids.get(ans_id);
 	const fx = a[:, i] @ bx;
