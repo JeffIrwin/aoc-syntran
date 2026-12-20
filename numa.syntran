@@ -5,7 +5,11 @@
 //
 //     https://github.com/JeffIrwin/numerical-analysis/
 //
-// TODO: port to syntran repo as unit test
+// NB: lu_factor(), lu_solve(), and solve() (invmul) are in the syntran std::
+// module now (albeit with slightly different interfaces). Those standard
+// versions should be preferred as they use the openblas backend. The
+// newton_raphson_nd class here is still useful on its own, and the vestigial
+// parts are kept for test coverage anyway
 
 const ESC = char(27);
 const BOLD    = ESC + "[;1m";
