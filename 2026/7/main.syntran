@@ -2,6 +2,7 @@
 use ../../utils::*;
 use ../../dict_i64_2026 as dict_i64;
 use ../../dict_str_2026 as dict_str;
+use ../../numa;
 
 //==============================================================================
 
@@ -271,6 +272,166 @@ fn part2(args: &const Args): str
 	return str(sum_);
 }
 
+fn part2_numa(args: &const Args): str
+{
+	let sum_ = "";
+
+	let lines = readlns_(args.input_filename);
+
+	let xs = dict_i64::new();
+	let ys = dict_i64::new();
+
+	// Get the global IDs of each variable to determine where their terms go in
+	// the matrix. Global IDs are for the full system including components
+	// unrelated to the point of interest
+	let graph = dict_str::new();
+	let fixed = dict_i64::new();
+	let id = 0;
+	for line in lines
+	{
+		const words = split_(line, " ,");
+		const nw = size(words);
+		const lhs_id = words[0];
+		if index_(line, "at") >= 0
+		{
+			fixed.set(lhs_id, 1'i64);
+		}
+		else if index_(line, "from") >= 0
+		{
+			const rhs_id = words[nw - 1];
+			connect(&graph, lhs_id, rhs_id);
+		}
+		else if index_(line, "between") >= 0
+		{
+			const id1 = words[3];
+			const id2 = words[5];
+			connect(&graph, lhs_id, id1);
+			connect(&graph, lhs_id, id2);
+			connect(&graph, id1, id2);
+		}
+		else
+		{
+			println(ERROR_STR + "bad line: ", line);
+			exit(1);
+		}
+	}
+	//graph.print("graph = ");
+
+	// The point of interest
+	let ans_id = "X";
+	if args.test
+		ans_id = "SHOVEL";  // there is never an "X" label in test input
+
+	// Analyze the graph of the matrix and eliminate other components of
+	// the graph not related to SHOVEL or X
+	id = 0;
+	let ids = dict_i64::new();
+	dfs(graph, ans_id, &ids, &id);
+	//ids.print("ids = ");
+
+	// One equation per line of this component. There can be fewer equations than
+	// unknowns, but the point of interest is still uniquely determined
+	const n = id;
+	let m = 0;
+	for line in lines
+	{
+		const words = split_(line, " ,");
+		if ids.contains(words[0])
+			m += 1;
+	}
+	println("m, n = ", [m, n]);
+
+	// The x and y coordinates share the same matrix `a`
+	let a  = [0.0; m, n];
+	let bx = [0.0; m];
+	let by = [0.0; m];
+
+	let irow = 0;
+	for line in lines
+	{
+		const words = split_(line, " ,");
+		const nw = size(words);
+		const lhs_id = words[0];
+		if not ids.contains(lhs_id)
+			continue;
+
+		const il = ids.get(lhs_id);
+		if index_(line, "at") >= 0
+		{
+			a[irow, il] = 1.0;
+			bx[irow] = 1.0 * parse_i64(words[nw - 2]);
+			by[irow] = 1.0 * parse_i64(words[nw - 1]);
+		}
+		else if index_(line, "from") >= 0
+		{
+			// B is +17,-161 from A
+			// B - A == 17
+			const ir = ids.get(words[nw - 1]);
+			a[irow, il] = 1.0;  // beware sign errors!
+			a[irow, ir] = -1.0;
+			bx[irow] = 1.0 * parse_i64(words[2]);
+			by[irow] = 1.0 * parse_i64(words[3]);
+		}
+		else if index_(line, "between") >= 0
+		{
+			// D is between E and B
+			// 2*D - B - E == 0
+			const i1 = ids.get(words[3]);
+			const i2 = ids.get(words[5]);
+			a[irow, il] = 2.0;
+			a[irow, i1] = -1.0;
+			a[irow, i2] = -1.0;
+		}
+		else
+		{
+			println(ERROR_STR + "bad line: ", line);
+			exit(1);
+		}
+		irow += 1;
+	}
+
+	// Find the minimum-norm solution of the under-determined system a @ x == b:
+	//
+	//     x == transpose(a) @ y,  where  (a @ transpose(a)) @ y == b
+	//
+	// I needed help from claude to figure out this part -- I failed to realize
+	// that the system wasn't square and it was under-determined. That seems
+	// obvious in hindsight since my `a` matrix came out as singular regardless
+	// of whether I used the n*n x-only system or the double-sized combined x-y
+	// system, both with partial pivoting and complete pivoting (reverted
+	// without commit)
+	//
+	// Everyone on reddit was just using z3 which seems like overkill -- lu
+	// factorization on floats is fine if you can get the right matrix to give
+	// it. There's no need for ILP. I happen to have numa::lu factor/solve lying
+	// around from 2023/24's hailstone problem
+	//
+	let aat = a @ std::transpose(a);
+	let pivot = [0: m];
+	if numa::lu_factor_f64(&aat, &pivot) != 0
+	{
+		println(ERROR_STR + "matrix solve failed");
+		exit(2);
+	}
+	numa::lu_solve_vec_f64(&aat, &bx, &pivot);
+	numa::lu_solve_vec_f64(&aat, &by, &pivot);
+
+	const i = ids.get(ans_id);
+	const fx = a[:, i] @ bx;
+	const fy = a[:, i] @ by;
+	println("fx, fy = ", [fx, fy]);
+
+	// Round to nearest. All coordinates are positive
+	const ix = i64(fx + 0.5);
+	const iy = i64(fy + 0.5);
+
+	sum_ = str(ix, ",", iy);
+
+	println("part 2 = ", sum_);
+	return str(sum_);
+}
+
+
 //==============================================================================
 
 fn main(): str
@@ -281,16 +442,19 @@ fn main(): str
 	println(MAGENTA + "Starting AOC syntran main 2026/7" + RESET);
 	const args = parse_args();
 
-	let p1 = ""; let p2 = "";
+	let p1 = ""; let p2 = ""; let p2_numa = "";
 
 	if (args.do_p1) p1 = part1(&args);
 	if (args.do_p2) p2 = part2(&args);
+	if (args.do_p2) p2_numa = part2_numa(&args);
 
 	const expect1 = "14478,11722";
 	const expect2 = "15654,19830";
 	const expect1_test = "10185,13797";
 	const expect2_test = "10185,13797";
 	check_aoc_results(args, p1, p2, expect1, expect2, expect1_test, expect2_test);
+
+	check_aoc_results(args, p1, p2_numa, expect1, expect2, expect1_test, expect2_test);
 
 	println(GREEN + "Ending AOC syntran main" + RESET);
 	println();
